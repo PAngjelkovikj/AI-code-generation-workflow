@@ -89,3 +89,4 @@ User input -> [Orchestrator] -> Stage 1: ticket-writer -> checkpoint -> (future 
 | Date | Change |
 |------|--------|
 | 2026-12-03 | Created `codegen-orchestrator` 1.0 and `ticket-writer` 1.0 |
+| 2026-12-03 | Moved skills, docs and scripts under `AI/`; added empty `Code/` folder for generated code |
