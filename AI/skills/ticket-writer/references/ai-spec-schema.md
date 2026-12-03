@@ -66,7 +66,7 @@ non_functional:
   security: <requirements, or none>
   other: <or none>
 
-tests:                         # one test per scenario at minimum
+tests:                         # one test per scenario at minimum, or write `tests: none` if the user chose no automated tests for this ticket (see rule 7)
   - id: T-1
     scenario: SC-1
     type: unit                # unit | integration | e2e
@@ -99,6 +99,6 @@ open_questions: []             # must be empty before code generation starts
 4. **No new requirements.** If it is not in Part 1, it is not in Part 2.
 5. **Explicit types.** State types, formats, ranges, and limits for every field.
 6. **Open questions must be empty** before the ticket is approved for code generation. If something is unresolved, ask the user instead.
-7. **Tests mirror scenarios.** Every scenario has at least one test entry.
+7. **Tests mirror scenarios.** Every scenario has at least one test entry, unless the user chose no automated tests for this ticket. The choice is made per ticket, by asking. In that case write `tests: none` with a comment that the scenarios are verified manually.
 8. **Portable.** Plain YAML with no tool-specific syntax so any AI can read it.
 9. **Design traceability.** When a design summary was used, `design_refs` lists the design items (D-n) the spec relies on, and a requirement may cite D-n IDs in `covers`. Use `none` when there is no design.

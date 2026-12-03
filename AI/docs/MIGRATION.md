@@ -18,7 +18,8 @@ Every change to a skill must update this file and the version table and change l
 
 | Orchestrator | ticket-writer | design-analyzer | Notes |
 |--------------|---------------|-----------------|-------|
-| 1.3 | 1.1 | 1.0 | Current. |
+| 1.3 | 1.2 | 1.1 | Current. |
+| 1.3 | 1.1 | 1.0 | Superseded by ticket-writer 1.2 and design-analyzer 1.1. |
 | 1.2 | 1.0 | not available | Superseded by orchestrator 1.3. |
 | 1.1 | 1.0 | not available | Superseded by orchestrator 1.2. |
 | 1.0 | 1.0 | not available | Superseded by orchestrator 1.1. |
@@ -105,6 +106,24 @@ Initial release. Runs stages in order from a stage registry, enforces manual app
 
 ## ticket-writer
 
+### 1.2 (from 1.1)
+
+Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md`). Date: 2026-12-04.
+
+**Added**
+- A test-approach question asked on every run: whether the ticket needs automated tests (which kinds and framework) or none with manual verification. The answer is never reused from an earlier ticket and never assumed.
+- `tests: none` is allowed in the AI spec when the user chose no automated tests for the ticket. QA notes then say the scenarios are verified manually.
+- A consistency check that the `tests` section matches the chosen test approach.
+- Design summary items marked `[user answer]` are treated as confirmed facts.
+
+**Changed**
+- Schema rule 7 ("Tests mirror scenarios") now has the `tests: none` exception.
+
+**Breaking:** No. Existing tickets stay valid. Workflows that relied on the skill not asking about tests will now get one extra question per ticket.
+
+**Action required**
+- Replace the skill with the new version. Consumers of the AI spec must accept `tests: none`.
+
 ### 1.1 (from 1.0)
 
 Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md`). Date: 2026-12-03.
@@ -132,6 +151,21 @@ Initial release. Turns requirements and designs into a Jira-ready ticket with a 
 ---
 
 ## design-analyzer
+
+### 1.1 (from 1.0)
+
+Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md`). Date: 2026-12-04.
+
+**Added**
+- A third provenance marker, `[user answer]`, for facts the user stated during the run. User answers are decided per run and never carried over from an earlier ticket.
+
+**Changed**
+- The summary template and quality bar mention the new marker.
+
+**Breaking:** No. Summaries with only `[board D-n]` and `[inferred]` markers stay valid.
+
+**Action required**
+- Replace the skill with the new version. Use `ticket-writer` 1.2 so `[user answer]` items are treated as confirmed.
 
 ### 1.0
 

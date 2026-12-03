@@ -1,6 +1,6 @@
 # Design summary template
 
-Use this structure. Remove sections that do not apply (for example, "Screens and components" for a pure architecture diagram) and write "none" where a section applies but is empty. Keep the IDs: D-n for design items, S-n for screens or components, F-n for flows.
+Use this structure. Remove sections that do not apply (for example, "Screens and components" for a pure architecture diagram) and write "none" where a section applies but is empty. Keep the IDs: D-n for design items, S-n for screens or components, F-n for flows. Provenance markers: `[board D-n]` (taken from a design item), `[user answer]` (the user stated it during this run), `[inferred: reason]` (concluded by the AI).
 
 ```
 DESIGN SUMMARY
@@ -17,7 +17,7 @@ Goal: <one sentence: what the work should achieve>
 
 ## Screens and components
 - S-1 <name> (D-1, D-2): <purpose>
-  - Elements: <list, each marked [board D-n] or [inferred: reason]>
+  - Elements: <list, each marked [board D-n], [user answer], or [inferred: reason]>
   - States shown: <empty, loading, error, success - only those in the design>
   - Interactions: <what the user can do and what happens>
 

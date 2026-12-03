@@ -43,7 +43,7 @@ Fill in the design summary using `references/design-summary-template.md`. Cover 
 - **Non-visible design:** components, interfaces, sequences, and data flows, if the design is an architecture or sequence diagram.
 
 ### Step 5: Mark where each statement comes from
-Every statement is either `[board D-n]`, taken directly from a design item, or `[inferred: reason]`, concluded by you. Prefer asking over inferring. Never add screens, elements, flows, or rules that are not in the design. If something is missing (for example no error state is shown), list it as a gap rather than filling it in.
+Every statement carries one of three markers: `[board D-n]`, taken directly from a design item; `[user answer]`, stated by the user during this run (in the scope questions or at the checkpoint); or `[inferred: reason]`, concluded by you. Answers are decided per run: never carry a user answer over from an earlier ticket. Prefer asking over inferring. Never add screens, elements, flows, or rules that are not in the design. If something is missing (for example no error state is shown), list it as a gap rather than filling it in.
 
 ### Step 6: Flag problems
 List anything that is unreadable, conflicting, outdated, or ambiguous, such as two versions of the same screen, text that cannot be read, or arrows with no clear direction. If the design contains personal data, do not copy it into the summary; say that it exists and where.
@@ -57,7 +57,7 @@ A design summary in the format of `references/design-summary-template.md`. When 
 
 ## Quality bar
 
-- Each point in the summary can be traced to a design item or is clearly marked as inferred.
+- Each point in the summary can be traced to a design item or a user answer, or is clearly marked as inferred.
 - Nothing in the summary is invented.
 - Gaps and conflicts are listed, not hidden.
 - The summary is specific enough that a ticket can be written from it without looking at the board again.

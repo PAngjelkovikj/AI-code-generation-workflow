@@ -17,8 +17,8 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 | Skill | Role | Status | Version |
 |-------|------|--------|---------|
 | `codegen-orchestrator` | Governs the workflow | Created | 1.3 |
-| `design-analyzer` | Stage 1 (optional): design to design summary | Created | 1.0 |
-| `ticket-writer` | Stage 2: requirements to ticket | Created | 1.1 |
+| `design-analyzer` | Stage 1 (optional): design to design summary | Created | 1.1 |
+| `ticket-writer` | Stage 2: requirements to ticket | Created | 1.2 |
 | (future stages) | Code generation, tests, documentation | Not yet defined | - |
 
 ---
@@ -72,7 +72,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 2. Get the design. For Miro, check that a Miro tool is available before claiming anything; if not, ask for exported images or text. Read only.
 3. Catalog the design items and give each an ID.
 4. Analyze into the summary template.
-5. Mark every statement as `[board D-n]` or `[inferred: reason]`.
+5. Mark every statement as `[board D-n]`, `[user answer]` (stated by the user during this run) or `[inferred: reason]`.
 6. Flag unreadable, conflicting, outdated or ambiguous items, and personal data.
 7. Checkpoint: show the summary, gaps and up to 5 open questions; wait for approval.
 
@@ -103,7 +103,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 **Process.**
 1. Read the input.
-2. Ask up to 5 clarifying questions if anything would change the ticket's meaning.
+2. Ask up to 5 clarifying questions if anything would change the ticket's meaning. One question is always asked: the test approach for this ticket (automated tests and framework, or none with manual verification).
 3. Draft Part 1, then Part 2.
 4. Run a consistency check: every acceptance criterion maps to a scenario, IDs match across parts, no vague terms, no hidden open questions.
 5. Checkpoint: show the ticket, assumptions, and open questions; wait for approval.
@@ -113,6 +113,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 - IDs link both parts: scenarios (SC-n), acceptance criteria (AC-n), requirements (REQ-n), tests (T-n).
 - The AI spec is plain YAML so any AI can read it without tool-specific syntax.
 - Open questions must be empty before the ticket is approved for code generation.
+- The test approach is decided on every run by asking, never assumed or reused. Every scenario gets a test entry, unless the user chose no automated tests, in which case the spec says `tests: none` and QA notes say the scenarios are verified manually.
 - When a design summary is used, behavior taken from it cites design items (D-n), the AI spec lists them in `design_refs`, items the summary marks as inferred and its gaps become assumptions or open questions, and the skill never adds screens or elements that are not in the design. Without a design summary it works from the requirements alone and never asks for a design.
 
 **Files.**
@@ -138,4 +139,5 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 | 2026-12-03 | `codegen-orchestrator` 1.1: added one-time delivery setup (Jira connection or manual copy), a read-only Jira board and status check (To Do, In Progress, In Test, Done), and a delivery step after each approved ticket; state template gains delivery mode, Jira key, board and board check result |
 | 2026-12-03 | Added `MIGRATION.md` to record changes between skill versions, with compatibility and upgrade steps |
 | 2026-12-03 | `codegen-orchestrator` 1.2: Jira delivery setup now looks up sites, projects, issue types and boards from Jira and lets the user pick, with a fallback to typed values |
+| 2026-12-04 | `ticket-writer` 1.2: asks the test approach on every run and allows `tests: none` when no automated tests are chosen. `design-analyzer` 1.1: adds the `[user answer]` provenance marker |
 | 2026-12-03 | Added `design-analyzer` 1.0 (optional stage 1, reads Miro designs or images into a traceable design summary). `codegen-orchestrator` 1.3: stage registry gains an optional stage, the ticket stage becomes stage 2, new `skipped` status, per-ticket design question. `ticket-writer` 1.1: accepts the design summary and adds `design_refs` to the AI spec |
