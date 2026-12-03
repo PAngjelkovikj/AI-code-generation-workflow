@@ -11,6 +11,7 @@ AI/
     ticket-writer/          stage 1: requirements to ticket
   docs/
     SKILLS.md               documentation of every skill
+    MIGRATION.md            changes between skill versions and upgrade steps
   scripts/
     package.py              validates skills and builds one ZIP per skill
   dist/                     generated ZIPs (not tracked by git)
@@ -34,6 +35,10 @@ This checks that each skill's folder name matches its `name` field, then writes 
 ## Using with other AIs
 
 Each skill is a folder with a plain-markdown `SKILL.md` and reference files. If the tool does not support skills, paste the orchestrator `SKILL.md` into the system prompt or project instructions, and supply the stage skill files when that stage starts.
+
+## Updating skills
+
+Before upgrading a skill you already use, read `AI/docs/MIGRATION.md`. It lists what changed in each version and what you need to do.
 
 ## Adding a stage
 

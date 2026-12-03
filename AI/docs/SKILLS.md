@@ -12,6 +12,8 @@ User input -> [Orchestrator: delivery setup] -> Stage 1: ticket-writer -> checkp
 
 ### Status
 
+Version-to-version changes, compatibility, and upgrade steps are recorded in `MIGRATION.md`.
+
 | Skill | Role | Status | Version |
 |-------|------|--------|---------|
 | `codegen-orchestrator` | Governs the workflow | Created | 1.1 |
@@ -98,3 +100,4 @@ User input -> [Orchestrator: delivery setup] -> Stage 1: ticket-writer -> checkp
 | 2026-12-03 | Created `codegen-orchestrator` 1.0 and `ticket-writer` 1.0 |
 | 2026-12-03 | Moved skills, docs and scripts under `AI/`; added empty `Code/` folder for generated code |
 | 2026-12-03 | `codegen-orchestrator` 1.1: added one-time delivery setup (Jira connection or manual copy), a read-only Jira board and status check (To Do, In Progress, In Test, Done), and a delivery step after each approved ticket; state template gains delivery mode, Jira key, board and board check result |
+| 2026-12-03 | Added `MIGRATION.md` to record changes between skill versions, with compatibility and upgrade steps |
