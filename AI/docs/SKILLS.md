@@ -16,7 +16,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 | Skill | Role | Status | Version |
 |-------|------|--------|---------|
-| `codegen-orchestrator` | Governs the workflow | Created | 1.1 |
+| `codegen-orchestrator` | Governs the workflow | Created | 1.2 |
 | `ticket-writer` | Stage 1: requirements to ticket | Created | 1.0 |
 | (future stages) | Design review, code generation, tests, documentation | Not yet defined | - |
 
@@ -41,7 +41,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 - Asks once, at the start, whether to connect to Jira or deliver manually. The user can switch at any time.
 
 **Delivery options.**
-- **Jira mode.** The orchestrator first checks that a Jira-capable tool is available (in Claude, the Atlassian connector) and says so plainly if not. It collects the project key, issue type (default Story) and optional labels, components, epic or assignee. It then runs the board check described below. After each ticket is approved it shows a preview, waits for explicit approval, creates the issue, records the key, and replaces `TBD` in the AI spec's `ticket.id` with the real key. Part 1 goes in the description; Part 2 goes in a code block under an "AI spec" heading by default, or as a `.yaml` attachment if the tool supports it.
+- **Jira mode.** The orchestrator first checks that a Jira-capable tool is available (in Claude, the Atlassian connector) and says so plainly if not. It then looks up the site, project, issue types and board in Jira with read-only calls and lets the user pick, instead of asking for typed values; if a lookup fails or returns nothing, it asks the user for the value directly. The issue type defaults to Story, and labels, components, epic or assignee are asked about only if wanted. It then runs the board check described below. After each ticket is approved it shows a preview, waits for explicit approval, creates the issue, records the key, and replaces `TBD` in the AI spec's `ticket.id` with the real key. Part 1 goes in the description; Part 2 goes in a code block under an "AI spec" heading by default, or as a `.yaml` attachment if the tool supports it.
 - **Board check (Jira mode, read-only).** The orchestrator lists the project's boards and asks which one to use (or confirms it if there is only one). It then compares the board's columns and the project workflow against the required statuses: To Do, In Progress, In Test, Done. Names are matched case-insensitively, ignoring spaces, hyphens and slashes, with no guessing. It reports a table of found and missing statuses and, for any gap, offers three options: the user fixes it in Jira and the check is re-run, the user maps an existing status to the missing one, or the user explicitly accepts the gap. No tickets are created until the user chooses. The required-status table lives in the orchestrator's `SKILL.md` and can be edited.
 - **Manual mode.** The orchestrator presents Part 1 and Part 2 in separate copy-ready blocks and optionally asks the user to paste back the Jira key once the issue exists.
 - **Safeguards.** No Jira issue is created or changed without approval of the exact content. The skill never asks for or stores credentials; access comes only from a connector the user has set up.
@@ -101,3 +101,4 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 | 2026-12-03 | Moved skills, docs and scripts under `AI/`; added empty `Code/` folder for generated code |
 | 2026-12-03 | `codegen-orchestrator` 1.1: added one-time delivery setup (Jira connection or manual copy), a read-only Jira board and status check (To Do, In Progress, In Test, Done), and a delivery step after each approved ticket; state template gains delivery mode, Jira key, board and board check result |
 | 2026-12-03 | Added `MIGRATION.md` to record changes between skill versions, with compatibility and upgrade steps |
+| 2026-12-03 | `codegen-orchestrator` 1.2: Jira delivery setup now looks up sites, projects, issue types and boards from Jira and lets the user pick, with a fallback to typed values |

@@ -18,7 +18,8 @@ Every change to a skill must update this file and the version table and change l
 
 | Orchestrator | ticket-writer | Notes |
 |--------------|---------------|-------|
-| 1.1 | 1.0 | Current. |
+| 1.2 | 1.0 | Current. |
+| 1.1 | 1.0 | Superseded by orchestrator 1.2. |
 | 1.0 | 1.0 | Superseded by orchestrator 1.1. |
 
 ## How to upgrade a skill
@@ -32,6 +33,21 @@ Every change to a skill must update this file and the version table and change l
 ---
 
 ## codegen-orchestrator
+
+### 1.2 (from 1.1)
+
+Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md`). Date: 2026-12-03.
+
+**Changed**
+- Jira delivery setup no longer asks the user to type the project key and other values. It looks up the accessible sites, the projects the user can create issues in, and the project's issue types with read-only Jira calls, and lets the user pick. If only one option exists, the user confirms it.
+- If a lookup fails or returns nothing, the orchestrator tells the user and asks for the value directly, as in 1.1.
+- Labels, components, epic or parent, and assignee are asked about only if the user wants them.
+
+**Breaking:** No. The board check, delivery step, and state block are unchanged.
+
+**Action required**
+- Replace the orchestrator with the new version. No change is needed to `ticket-writer`.
+- In Claude, the Atlassian connector must be connected for the lookups to work. Without it, the orchestrator falls back to manual mode or typed values.
 
 ### 1.1 (from 1.0)
 

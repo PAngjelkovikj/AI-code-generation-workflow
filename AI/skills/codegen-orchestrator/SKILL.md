@@ -32,12 +32,13 @@ Before stage 1, ask the user how finished tickets should be delivered. Ask this 
 **Option 1: Connect to Jira.** Tickets are created in Jira after the user approves them.
 - Check whether a Jira-capable tool is available in this platform (in Claude, the Atlassian connector; in other AIs, an equivalent integration). Check for it before claiming anything.
 - If none is available, say so plainly. Offer two choices: the user connects one and returns, or the workflow continues in manual mode. Never pretend to be connected.
-- If one is available, ask for what is needed to create issues:
-  - Jira site (only if the user has more than one)
-  - Project key
-  - Board (chosen during the board check below)
-  - Issue type (default: Story)
-  - Optional: labels, components, epic or parent, assignee
+- If one is available, look up the options in Jira with read-only calls and let the user pick, instead of asking them to type values from memory:
+  - Jira site: list the accessible sites. Ask only if there is more than one.
+  - Project: list the projects the user can create issues in. If there is one, ask the user to confirm it; if several, ask which.
+  - Board: chosen during the board check below.
+  - Issue type: list the project's issue types. Default: Story.
+  - Optional: labels, components, epic or parent, assignee. Ask only if the user wants any of them.
+- If a lookup fails or returns nothing, tell the user and ask them to give the value directly.
   - Where the AI spec goes: in the description inside a code block under an "AI spec" heading (default, works everywhere), or as an attached `.yaml` file (only if the tool supports attachments)
 
 **Option 2: Manual.** Nothing is connected. The user copies each approved ticket into Jira themselves.
