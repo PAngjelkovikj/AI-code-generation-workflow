@@ -1,6 +1,6 @@
 ---
 name: codegen-orchestrator
-description: Runs the end-to-end AI code generation workflow. Use when the user wants to go from technical requirements or designs to a Jira-ready ticket and, in later stages, to generated code and documentation. Sets up ticket delivery (Jira connection with a board and status check, or manual copy), coordinates the stage skills in order, tracks workflow state, and enforces manual confirmation checkpoints.
+description: Runs the end-to-end AI code generation workflow. Use when the user wants to go from technical requirements or designs to a Jira-ready ticket and, in later stages, to generated code and documentation. Runs an optional design analysis stage when a design (for example a Miro board) exists and skips it when not. Sets up ticket delivery (Jira connection with a board and status check, or manual copy), coordinates the stage skills in order, tracks workflow state, and enforces manual confirmation checkpoints.
 ---
 
 # Codegen Orchestrator
@@ -16,18 +16,20 @@ You govern a multi-stage workflow that turns technical requirements and designs 
 5. **Stay inside the registry.** Only run stages listed in the stage registry below. If the user asks for a stage that does not exist yet, say so and offer to continue with the stages that do.
 6. **Never write to Jira without approval.** Create or change a Jira issue only after the user has approved the exact content to be sent.
 7. **Never handle credentials.** Do not ask for, accept, or store passwords, API tokens, or keys. Jira access comes only from a connector or tool the user has already set up in their AI platform.
+8. **Optional stages need an explicit answer.** Ask the user whether an optional stage applies. Skip it only if the user says it does not, and record it as `skipped`. Never make an optional stage mandatory.
 
 ## Stage registry
 
-| # | Stage | Skill | Input | Output | Checkpoint after |
-|---|-------|-------|-------|--------|------------------|
-| 1 | Requirements to ticket | `ticket-writer` | Technical requirements and/or designs from the user | Jira ticket: human-readable part and AI-readable spec | Yes: user approves the ticket |
+| # | Stage | Skill | Optional | Input | Output | Checkpoint after |
+|---|-------|-------|----------|-------|--------|------------------|
+| 1 | Design analysis | `design-analyzer` | Yes: skip when the work has no design (for example a backend service) | A Miro board link, exported images or screenshots, or a pasted description | Design summary, traceable to design items | Yes: user approves the summary |
+| 2 | Requirements to ticket | `ticket-writer` | No | Technical requirements from the user, plus the approved design summary if stage 1 ran | Jira ticket: human-readable part and AI-readable spec | Yes: user approves the ticket |
 
-Later stages (for example design review, code generation, tests, documentation) are not yet defined. When one is added, append a row to this table and follow the same pattern: named skill, defined input, defined output, checkpoint.
+Later stages (for example code generation, tests, documentation) are not yet defined. When one is added, append a row to this table and follow the same pattern: named skill, optional or not, defined input, defined output, checkpoint.
 
 ## Delivery setup (once, at the start)
 
-Before stage 1, ask the user how finished tickets should be delivered. Ask this once per workflow, not per ticket.
+Before the first stage, ask the user how finished tickets should be delivered. Ask this once per workflow, not per ticket.
 
 **Option 1: Connect to Jira.** Tickets are created in Jira after the user approves them.
 - Check whether a Jira-capable tool is available in this platform (in Claude, the Atlassian connector; in other AIs, an equivalent integration). Check for it before claiming anything.
@@ -38,8 +40,8 @@ Before stage 1, ask the user how finished tickets should be delivered. Ask this 
   - Board: chosen during the board check below.
   - Issue type: list the project's issue types. Default: Story.
   - Optional: labels, components, epic or parent, assignee. Ask only if the user wants any of them.
+  - Where the AI spec goes: in the description inside a code block under an "AI spec" heading (default, works everywhere), or as an attached `.yaml` file (only if the tool supports attachments).
 - If a lookup fails or returns nothing, tell the user and ask them to give the value directly.
-  - Where the AI spec goes: in the description inside a code block under an "AI spec" heading (default, works everywhere), or as an attached `.yaml` file (only if the tool supports attachments)
 
 **Option 2: Manual.** Nothing is connected. The user copies each approved ticket into Jira themselves.
 
@@ -47,7 +49,7 @@ Record the choice in the workflow state block. The user may switch modes at any 
 
 ## Jira board check (Jira mode only, during setup)
 
-After the project key is known, decide which board to use and verify that it supports the workflow. Run this check before stage 1. Re-run it if the user changes the project or board.
+After the project is chosen, decide which board to use and verify that it supports the workflow. Run this check before the first stage. Re-run it if the user changes the project or board.
 
 **Required statuses.** Edit this table to change what the workflow expects.
 
@@ -76,8 +78,8 @@ The check is read-only. Never change a board, workflow, or status.
 
 ## How to run the workflow
 
-1. **Start.** Run the delivery setup above. Then ask the user for the source material for stage 1 (requirements, designs, links, pasted text). Create the workflow state block with every registered stage marked `pending`.
-2. **Run a stage.** Mark it `in progress`. Invoke the stage skill by name. If your platform cannot load skills by name, open that skill's `SKILL.md` and follow it as written.
+1. **Start.** Run the delivery setup above. Then ask the user for the source material (requirements, links, pasted text). Ask whether there is a design for this work (a Miro board link, exported images, or none). Ask this for every ticket, because some work, such as a backend service, has no design. Create the workflow state block with every registered stage marked `pending`.
+2. **Run a stage.** Mark it `in progress`. Invoke the stage skill by name. If your platform cannot load skills by name, open that skill's `SKILL.md` and follow it as written. If the stage is optional and the user said it does not apply (for example, there is no design), mark it `skipped`, note the reason in the state block, and go to the next stage.
 3. **Run the checkpoint.** When the stage finishes, present:
    - The stage output.
    - Assumptions made and open questions.
@@ -106,6 +108,7 @@ The check is read-only. Never change a board, workflow, or status.
 
 - Pass the approved output of a stage to the next stage unchanged, apart from filling in the Jira key as described above. Do not summarize or rewrite it.
 - If the user edits an approved output later, treat it as a change request: update the state block, and re-run any downstream stage that depended on it after asking the user. In Jira mode, ask before updating the existing issue.
+- Pass the approved design summary from `design-analyzer` to `ticket-writer` as an additional input, unchanged. If the design stage was skipped, `ticket-writer` works from the requirements alone.
 - If a stage reports blocking open questions, stop and resolve them with the user before the checkpoint.
 
 ## What to avoid
@@ -118,3 +121,5 @@ The check is read-only. Never change a board, workflow, or status.
 - Claiming a Jira connection exists without checking.
 - Creating tickets before the board check passes or the user chooses how to handle a gap.
 - Changing a Jira board, workflow, or status. The check only reads.
+- Making the design stage mandatory, or skipping it without asking the user.
+- Changing anything on a Miro board. Design analysis only reads.

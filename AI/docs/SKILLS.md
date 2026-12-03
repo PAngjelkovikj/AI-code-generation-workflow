@@ -7,7 +7,7 @@ Living document for the thesis project "End-to-End AI Workflow for Automated Cod
 The workflow turns technical requirements and designs into generated code and documentation. Each stage is a skill. One orchestrator skill governs all stages, runs them in order, and stops at manual checkpoints where the AI confirms details with the user before moving on.
 
 ```
-User input -> [Orchestrator: delivery setup] -> Stage 1: ticket-writer -> checkpoint -> delivery (Jira or manual) -> (future stages) -> code and documentation
+User input -> [Orchestrator: delivery setup] -> Stage 1: design-analyzer (optional) -> checkpoint -> Stage 2: ticket-writer -> checkpoint -> delivery (Jira or manual) -> (future stages) -> code and documentation
 ```
 
 ### Status
@@ -16,9 +16,10 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 | Skill | Role | Status | Version |
 |-------|------|--------|---------|
-| `codegen-orchestrator` | Governs the workflow | Created | 1.2 |
-| `ticket-writer` | Stage 1: requirements to ticket | Created | 1.0 |
-| (future stages) | Design review, code generation, tests, documentation | Not yet defined | - |
+| `codegen-orchestrator` | Governs the workflow | Created | 1.3 |
+| `design-analyzer` | Stage 1 (optional): design to design summary | Created | 1.0 |
+| `ticket-writer` | Stage 2: requirements to ticket | Created | 1.1 |
+| (future stages) | Code generation, tests, documentation | Not yet defined | - |
 
 ---
 
@@ -36,8 +37,10 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 - Runs one stage at a time and never starts a stage before the previous one is approved.
 - Requires explicit user approval at each checkpoint.
 - Never invents missing inputs; asks the user instead.
-- Keeps a visible workflow state block (statuses: pending, in progress, awaiting approval, approved, needs changes), including delivery mode, Jira key, board and board check result.
-- Uses a stage registry table; adding a stage means adding a row.
+- Keeps a visible workflow state block (statuses: pending, in progress, awaiting approval, approved, needs changes, skipped), including delivery mode, Jira key, board and board check result.
+- Uses a stage registry table; adding a stage means adding a row. The table marks which stages are optional.
+- Asks for every ticket whether a design exists (a Miro board, images, or none). If the user says none, the design stage is marked `skipped` with a reason and the workflow goes straight to the ticket stage. An optional stage is never skipped without asking and never made mandatory.
+- Passes the approved design summary to `ticket-writer` unchanged.
 - Asks once, at the start, whether to connect to Jira or deliver manually. The user can switch at any time.
 
 **Delivery options.**
@@ -54,13 +57,45 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 ---
 
-## ticket-writer (Stage 1)
+## design-analyzer (Stage 1, optional)
+
+**Role.** Analyzes a design and turns it into a structured design summary in which every statement points back to the design item it came from. It exists so that tickets for visible components (screens, flows, components) reflect the design, and it is skipped for work that has no design, such as a backend service.
+
+**Triggers when.** The user has a design for the work: a Miro board link, exported images or screenshots, or a pasted description. The orchestrator asks for every ticket whether a design exists and skips this stage if not.
+
+**Inputs.** A Miro board link (optionally a frame or area), or exported images, a PDF, screenshots, or a text description, plus the goal of the ticket if known.
+
+**Outputs.** A design summary with: numbered design items (D-n), screens and components (S-n), flows (F-n), data, rules and text, non-visible design (architecture or sequences), gaps and conflicts, assumptions, and open questions.
+
+**Process.**
+1. Confirm the scope (board, frame, goal) with at most 3 questions.
+2. Get the design. For Miro, check that a Miro tool is available before claiming anything; if not, ask for exported images or text. Read only.
+3. Catalog the design items and give each an ID.
+4. Analyze into the summary template.
+5. Mark every statement as `[board D-n]` or `[inferred: reason]`.
+6. Flag unreadable, conflicting, outdated or ambiguous items, and personal data.
+7. Checkpoint: show the summary, gaps and up to 5 open questions; wait for approval.
+
+**Design decisions.**
+- A separate, optional stage rather than part of `ticket-writer`, so reading the design and writing the ticket each get their own checkpoint, and designless work is not forced through it.
+- Read-only on Miro: it never creates, edits, moves or deletes board content, and never adds comments.
+- It never invents screens, elements or rules; anything missing is listed as a gap.
+- It works without the Miro connector by accepting exported images, PDFs, screenshots or text.
+- Personal data found on a board is flagged, not copied into the summary.
+
+**Files.**
+- `SKILL.md`: instructions.
+- `references/design-summary-template.md`: the summary format with a short worked example (password reset screens).
+
+---
+
+## ticket-writer (Stage 2)
 
 **Role.** Converts technical requirements and designs into a Jira-ready ticket with two parts that describe the same work.
 
-**Triggers when.** The user provides requirements, a design, or a feature idea and wants a ticket, or when the orchestrator reaches stage 1.
+**Triggers when.** The user provides requirements, a design, or a feature idea and wants a ticket, or when the orchestrator reaches stage 2.
 
-**Inputs.** Requirements, designs, constraints, tech stack, and answers to the skill's clarifying questions.
+**Inputs.** Requirements, constraints, tech stack, answers to the skill's clarifying questions, and the approved design summary from `design-analyzer` when the design stage ran.
 
 **Outputs.**
 - **Part 1, human-readable:** issue type, summary, description, Given/When/Then scenarios, acceptance criteria, dev notes, QA notes, assumptions, open questions.
@@ -78,6 +113,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 - IDs link both parts: scenarios (SC-n), acceptance criteria (AC-n), requirements (REQ-n), tests (T-n).
 - The AI spec is plain YAML so any AI can read it without tool-specific syntax.
 - Open questions must be empty before the ticket is approved for code generation.
+- When a design summary is used, behavior taken from it cites design items (D-n), the AI spec lists them in `design_refs`, items the summary marks as inferred and its gaps become assumptions or open questions, and the skill never adds screens or elements that are not in the design. Without a design summary it works from the requirements alone and never asks for a design.
 
 **Files.**
 - `SKILL.md`: instructions.
@@ -102,3 +138,4 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 | 2026-12-03 | `codegen-orchestrator` 1.1: added one-time delivery setup (Jira connection or manual copy), a read-only Jira board and status check (To Do, In Progress, In Test, Done), and a delivery step after each approved ticket; state template gains delivery mode, Jira key, board and board check result |
 | 2026-12-03 | Added `MIGRATION.md` to record changes between skill versions, with compatibility and upgrade steps |
 | 2026-12-03 | `codegen-orchestrator` 1.2: Jira delivery setup now looks up sites, projects, issue types and boards from Jira and lets the user pick, with a fallback to typed values |
+| 2026-12-03 | Added `design-analyzer` 1.0 (optional stage 1, reads Miro designs or images into a traceable design summary). `codegen-orchestrator` 1.3: stage registry gains an optional stage, the ticket stage becomes stage 2, new `skipped` status, per-ticket design question. `ticket-writer` 1.1: accepts the design summary and adds `design_refs` to the AI spec |

@@ -8,7 +8,8 @@ A set of portable skills that turn technical requirements and designs into a Jir
 AI/
   skills/
     codegen-orchestrator/   governs the workflow
-    ticket-writer/          stage 1: requirements to ticket
+    design-analyzer/        stage 1 (optional): design to design summary
+    ticket-writer/          stage 2: requirements to ticket
   docs/
     SKILLS.md               documentation of every skill
     MIGRATION.md            changes between skill versions and upgrade steps
@@ -29,7 +30,7 @@ This checks that each skill's folder name matches its `name` field, then writes 
 ## Importing into Claude
 
 1. Build the packages, then open Settings, then the skills section, and upload each ZIP from `AI/dist/` separately (feature availability depends on your plan).
-2. Turn both skills on.
+2. Turn the skills on. The design stage is optional; the orchestrator skips it when you say a ticket has no design.
 3. Start a chat and say you want to turn requirements into a ticket. The orchestrator takes over and runs the workflow.
 
 ## Using with other AIs

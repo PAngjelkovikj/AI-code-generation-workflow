@@ -16,11 +16,12 @@ Every change to a skill must update this file and the version table and change l
 
 ## Compatibility
 
-| Orchestrator | ticket-writer | Notes |
-|--------------|---------------|-------|
-| 1.2 | 1.0 | Current. |
-| 1.1 | 1.0 | Superseded by orchestrator 1.2. |
-| 1.0 | 1.0 | Superseded by orchestrator 1.1. |
+| Orchestrator | ticket-writer | design-analyzer | Notes |
+|--------------|---------------|-----------------|-------|
+| 1.3 | 1.1 | 1.0 | Current. |
+| 1.2 | 1.0 | not available | Superseded by orchestrator 1.3. |
+| 1.1 | 1.0 | not available | Superseded by orchestrator 1.2. |
+| 1.0 | 1.0 | not available | Superseded by orchestrator 1.1. |
 
 ## How to upgrade a skill
 
@@ -33,6 +34,29 @@ Every change to a skill must update this file and the version table and change l
 ---
 
 ## codegen-orchestrator
+
+### 1.3 (from 1.2)
+
+Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md`). Date: 2026-12-03.
+
+**Added**
+- An optional first stage, design analysis (`design-analyzer`), in the stage registry. The registry table gains an "Optional" column.
+- For every ticket, the orchestrator asks whether a design exists (a Miro board link, exported images, or none). If the user says none, the stage is marked `skipped` with a reason and the workflow goes straight to the ticket stage.
+- A new `skipped` status for optional stages, and a new core rule that optional stages need an explicit answer and are never made mandatory.
+- Handoff of the approved design summary to `ticket-writer` as an additional input.
+- Two entries in "What to avoid": making the design stage mandatory or skipping it without asking, and changing anything on a Miro board.
+
+**Changed**
+- The ticket stage is now stage 2 (it was stage 1). The state template shows both stages and has examples with a design and without one.
+- The skill description mentions the optional design stage.
+- "Before stage 1" became "Before the first stage" in the delivery setup and board check.
+- Fixed a misplaced bullet in the Jira delivery setup: the option for where the AI spec goes had been nested under the lookup fallback.
+
+**Breaking:** No change in behavior for work without a design. Workflow state blocks written under 1.2 call the ticket stage "Stage 1"; relabel it "Stage 2" and add a "Stage 1 - Design analysis" block marked `skipped`.
+
+**Action required**
+- Replace the orchestrator, and also upload `ticket-writer` 1.1 and `design-analyzer` 1.0. `ticket-writer` 1.0 still works with orchestrator 1.3 but ignores the design summary.
+- To let `design-analyzer` read Miro boards, connect the Miro connector. Without it, the skill asks for exported images, a PDF, screenshots, or a text description.
 
 ### 1.2 (from 1.1)
 
@@ -81,11 +105,39 @@ Initial release. Runs stages in order from a stage registry, enforces manual app
 
 ## ticket-writer
 
+### 1.1 (from 1.0)
+
+Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md`). Date: 2026-12-03.
+
+**Added**
+- An optional input: the approved design summary from `design-analyzer`. Behavior taken from it cites design items (D-n). Items the summary marks as inferred, and gaps it lists, become assumptions or open questions. The skill never adds screens, elements or flows that are not in the design.
+- An optional `context.design_refs` field in the AI spec, and a traceability rule (rule 9) in the schema. Requirements may cite D-n IDs in `covers`. `spec_version` stays `1.0` because the field is optional.
+- A consistency check that behavior taken from a design cites its design items.
+
+**Changed**
+- The skill description mentions the design summary input.
+- Without a design summary the skill works from the requirements alone and never asks for a design.
+
+**Breaking:** No. Existing tickets and AI specs stay valid; the new field is optional.
+
+**Action required**
+- Replace the skill with the new version. Consumers of the AI spec can ignore `design_refs` if they do not need it.
+
 ### 1.0
 
 Commit: `6462c93`. Date: 2026-12-03.
 
 Initial release. Turns requirements and designs into a Jira-ready ticket with a human-readable part (Given/When/Then scenarios, acceptance criteria, dev notes, QA notes) and an AI-readable YAML spec. Includes a consistency check and a mandatory approval checkpoint.
+
+---
+
+## design-analyzer
+
+### 1.0
+
+Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md`). Date: 2026-12-03.
+
+Initial release. An optional stage that analyzes a design (a Miro board, exported images or screenshots, or a pasted description) and produces a structured design summary: numbered design items (D-n), screens and components, flows, data, rules and text, non-visible design, gaps, assumptions and open questions. Every statement is marked as taken from the board or inferred. It is read-only on Miro, never invents design elements, flags personal data instead of copying it, and has a mandatory approval checkpoint.
 
 ---
 

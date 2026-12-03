@@ -1,6 +1,6 @@
 ---
 name: ticket-writer
-description: Turns technical requirements or designs into a Jira-ready ticket with two parts - a human-readable part (summary, Given/When/Then scenarios, acceptance criteria, dev notes, QA notes) and an AI-readable spec structured for code generation. Use when the user provides requirements, a design, or a feature idea and wants a ticket, or when the codegen-orchestrator reaches the ticket stage.
+description: Turns technical requirements or designs into a Jira-ready ticket with two parts - a human-readable part (summary, Given/When/Then scenarios, acceptance criteria, dev notes, QA notes) and an AI-readable spec structured for code generation. Use when the user provides requirements, a design, or a feature idea and wants a ticket, or when the codegen-orchestrator reaches the ticket stage. Uses an approved design summary from design-analyzer when one exists.
 ---
 
 # Ticket Writer
@@ -14,6 +14,13 @@ Convert the user's technical requirements and designs into one ticket with two p
 
 ### Step 1: Read the input
 Read everything the user provided. Identify the goal, the users or systems involved, constraints, and anything technical (stack, APIs, data, existing code).
+
+**Design summary (optional input).** If an approved design summary from `design-analyzer` is provided, treat it as the source for behavior that the design shows (screens, flows, states, text, data). Rules for using it:
+- Cite the design items (D-n) that a scenario, criterion, or requirement is based on.
+- Do not add screens, elements, or flows that are not in the summary. If a requirement conflicts with the design, ask the user which one is right.
+- Items the summary marks as inferred, and gaps it lists, go under Assumptions or Open questions, not into the ticket as facts.
+
+If there is no design summary, work from the requirements alone. Do not ask for a design; some work, such as a backend service, has none.
 
 ### Step 2: Ask before drafting
 List what is missing or ambiguous. If anything would change the ticket's meaning, ask the user before drafting. Ask in one short numbered batch, at most 5 questions, ordered by importance. Typical gaps:
@@ -46,6 +53,7 @@ Before showing the draft, verify:
 - Requirement IDs, scenario IDs, and AC IDs match between the two parts.
 - No vague terms remain ("fast", "user-friendly", "appropriate") without a measurable definition.
 - No open question is hidden inside the text.
+- When a design summary was used, every behavior taken from it cites its design item (D-n), and `design_refs` in Part 2 lists the items used.
 
 ### Step 6: Checkpoint (mandatory)
 Show the full ticket, then:

@@ -18,6 +18,7 @@ context:
     framework: <e.g. Express>
     other: <databases, libraries, services, or none>
   conventions: <code style, naming, testing framework, folder layout, or none>
+  design_refs: [D-1, D-2]      # optional: design items from the approved design summary, or none
 
 scope:
   in_scope:
@@ -100,3 +101,4 @@ open_questions: []             # must be empty before code generation starts
 6. **Open questions must be empty** before the ticket is approved for code generation. If something is unresolved, ask the user instead.
 7. **Tests mirror scenarios.** Every scenario has at least one test entry.
 8. **Portable.** Plain YAML with no tool-specific syntax so any AI can read it.
+9. **Design traceability.** When a design summary was used, `design_refs` lists the design items (D-n) the spec relies on, and a requirement may cite D-n IDs in `covers`. Use `none` when there is no design.
