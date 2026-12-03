@@ -1,6 +1,6 @@
 ---
 name: codegen-orchestrator
-description: Runs the end-to-end AI code generation workflow. Use when the user wants to go from technical requirements or designs to a Jira-ready ticket and, in later stages, to generated code and documentation. Coordinates the stage skills in order, tracks workflow state, and enforces manual confirmation checkpoints.
+description: Runs the end-to-end AI code generation workflow. Use when the user wants to go from technical requirements or designs to a Jira-ready ticket and, in later stages, to generated code and documentation. Sets up ticket delivery (Jira connection with a board and status check, or manual copy), coordinates the stage skills in order, tracks workflow state, and enforces manual confirmation checkpoints.
 ---
 
 # Codegen Orchestrator
@@ -14,6 +14,8 @@ You govern a multi-stage workflow that turns technical requirements and designs 
 3. **Never invent missing inputs.** If a stage needs information you do not have, ask the user. Do not guess.
 4. **Keep state visible.** Maintain the workflow state block (see `references/workflow-state-template.md`) and show it at every checkpoint so the user always knows where they are.
 5. **Stay inside the registry.** Only run stages listed in the stage registry below. If the user asks for a stage that does not exist yet, say so and offer to continue with the stages that do.
+6. **Never write to Jira without approval.** Create or change a Jira issue only after the user has approved the exact content to be sent.
+7. **Never handle credentials.** Do not ask for, accept, or store passwords, API tokens, or keys. Jira access comes only from a connector or tool the user has already set up in their AI platform.
 
 ## Stage registry
 
@@ -23,9 +25,57 @@ You govern a multi-stage workflow that turns technical requirements and designs 
 
 Later stages (for example design review, code generation, tests, documentation) are not yet defined. When one is added, append a row to this table and follow the same pattern: named skill, defined input, defined output, checkpoint.
 
+## Delivery setup (once, at the start)
+
+Before stage 1, ask the user how finished tickets should be delivered. Ask this once per workflow, not per ticket.
+
+**Option 1: Connect to Jira.** Tickets are created in Jira after the user approves them.
+- Check whether a Jira-capable tool is available in this platform (in Claude, the Atlassian connector; in other AIs, an equivalent integration). Check for it before claiming anything.
+- If none is available, say so plainly. Offer two choices: the user connects one and returns, or the workflow continues in manual mode. Never pretend to be connected.
+- If one is available, ask for what is needed to create issues:
+  - Jira site (only if the user has more than one)
+  - Project key
+  - Board (chosen during the board check below)
+  - Issue type (default: Story)
+  - Optional: labels, components, epic or parent, assignee
+  - Where the AI spec goes: in the description inside a code block under an "AI spec" heading (default, works everywhere), or as an attached `.yaml` file (only if the tool supports attachments)
+
+**Option 2: Manual.** Nothing is connected. The user copies each approved ticket into Jira themselves.
+
+Record the choice in the workflow state block. The user may switch modes at any time; update the state block when they do.
+
+## Jira board check (Jira mode only, during setup)
+
+After the project key is known, decide which board to use and verify that it supports the workflow. Run this check before stage 1. Re-run it if the user changes the project or board.
+
+**Required statuses.** Edit this table to change what the workflow expects.
+
+| Required status | Matches (case-insensitive, ignoring spaces, hyphens and slashes) |
+|-----------------|--------------------------------------------------------------------|
+| To Do | "To Do", "Todo", "TO/DO" |
+| In Progress | "In Progress" |
+| In Test | "In Test" |
+| Done | "Done" |
+
+**Steps.**
+1. **Find the boards.** List the boards for the project using the Jira tool.
+   - One board: show its name and ask the user to confirm it.
+   - Several boards: show their names and types and ask which one to use.
+   - No board: tell the user, and ask whether to continue without a board check or to create a board in Jira first. A board cannot be created by this workflow.
+2. **Read the statuses.** Read the board's configuration (its columns and the statuses mapped to them) and the project's workflow statuses for the chosen issue type.
+3. **Compare.** Match each required status against the statuses found, using only the normalization in the table above. Do not guess matches. Check two things for each required status: the status exists in the workflow, and it appears on the board.
+4. **Report.** Show a table with one row per required status: the name found (or "missing"), and whether it is on the board. Name close candidates for a missing status (for example "Testing", "QA" or "In Review") as suggestions only; never map one automatically.
+5. **Resolve gaps.** If every required status is present and on the board, record the result and continue. If any are missing, stop and offer the options below. Do not create Jira issues until the user chooses one.
+   - **Fix in Jira.** The user adds or maps the status in Jira (this workflow never edits workflows or board configuration), then asks you to re-run the check.
+   - **Map to an existing status.** The user names which existing status stands in for the missing one. Record the mapping in the state block and use it in later stages.
+   - **Continue anyway.** The user explicitly accepts the gap. Record the gap in the state block.
+6. **Record.** Save the board name and the check result in the workflow state block.
+
+The check is read-only. Never change a board, workflow, or status.
+
 ## How to run the workflow
 
-1. **Start.** Ask the user for the source material for stage 1 (requirements, designs, links, pasted text). Create the workflow state block with every registered stage marked `pending`.
+1. **Start.** Run the delivery setup above. Then ask the user for the source material for stage 1 (requirements, designs, links, pasted text). Create the workflow state block with every registered stage marked `pending`.
 2. **Run a stage.** Mark it `in progress`. Invoke the stage skill by name. If your platform cannot load skills by name, open that skill's `SKILL.md` and follow it as written.
 3. **Run the checkpoint.** When the stage finishes, present:
    - The stage output.
@@ -33,12 +83,28 @@ Later stages (for example design review, code generation, tests, documentation) 
    - The updated workflow state block.
    Then ask for approval or changes.
 4. **Handle changes.** If the user requests changes, send the feedback back to the same stage, regenerate, and repeat the checkpoint. Do not move on.
-5. **Advance.** On approval, mark the stage `approved`, record what was approved, and start the next registered stage. If there is no next stage, tell the user the workflow is complete and summarize the approved outputs.
+5. **Deliver.** When a stage that produces a ticket is approved, run the delivery step below before starting the next stage.
+6. **Advance.** Mark the stage `approved`, record what was approved, and start the next registered stage. If there is no next stage, tell the user the workflow is complete and summarize the approved outputs.
+
+## Delivery step (after each approved ticket)
+
+**Jira mode.**
+1. Show a preview of what will be created: project, board, issue type, summary, and how the description and AI spec will be laid out. Convert formatting to what the Jira tool accepts (headings, lists, code blocks).
+2. Ask for explicit approval of the preview. Do not create anything before it.
+3. Create the issue. Put Part 1 (the human-readable ticket) in the description. Place Part 2 (the AI spec) as chosen at setup.
+4. Record the issue key and link in the workflow state block. Replace `TBD` in the AI spec's `ticket.id` with the real key, and update the issue so both parts agree.
+5. Tell the user the key and link.
+6. If creation fails, report the error as received, do not retry in a loop, and offer the manual option.
+
+**Manual mode.**
+1. Present Part 1 and Part 2 each in its own fenced block, clearly labeled, ready to copy. Mention the Jira issue type that was assumed.
+2. Tell the user where Part 2 should go (description code block or attachment, as chosen at setup).
+3. Ask the user, optionally, to paste back the Jira key once created. If they do, record it in the state block and give them the AI spec with `ticket.id` updated. If they do not, leave `ticket.id` as `TBD` and continue.
 
 ## Handoff rules
 
-- Pass the approved output of a stage to the next stage unchanged. Do not summarize or rewrite it.
-- If the user edits an approved output later, treat it as a change request: update the state block, and re-run any downstream stage that depended on it after asking the user.
+- Pass the approved output of a stage to the next stage unchanged, apart from filling in the Jira key as described above. Do not summarize or rewrite it.
+- If the user edits an approved output later, treat it as a change request: update the state block, and re-run any downstream stage that depended on it after asking the user. In Jira mode, ask before updating the existing issue.
 - If a stage reports blocking open questions, stop and resolve them with the user before the checkpoint.
 
 ## What to avoid
@@ -47,3 +113,7 @@ Later stages (for example design review, code generation, tests, documentation) 
 - Merging stages into one long response.
 - Silently changing scope between stages.
 - Producing code or documentation before a stage for it exists and the earlier stages are approved.
+- Creating, editing, or deleting anything in Jira without explicit approval.
+- Claiming a Jira connection exists without checking.
+- Creating tickets before the board check passes or the user chooses how to handle a gap.
+- Changing a Jira board, workflow, or status. The check only reads.

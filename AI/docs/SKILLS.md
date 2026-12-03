@@ -7,14 +7,14 @@ Living document for the thesis project "End-to-End AI Workflow for Automated Cod
 The workflow turns technical requirements and designs into generated code and documentation. Each stage is a skill. One orchestrator skill governs all stages, runs them in order, and stops at manual checkpoints where the AI confirms details with the user before moving on.
 
 ```
-User input -> [Orchestrator] -> Stage 1: ticket-writer -> checkpoint -> (future stages) -> code and documentation
+User input -> [Orchestrator: delivery setup] -> Stage 1: ticket-writer -> checkpoint -> delivery (Jira or manual) -> (future stages) -> code and documentation
 ```
 
 ### Status
 
 | Skill | Role | Status | Version |
 |-------|------|--------|---------|
-| `codegen-orchestrator` | Governs the workflow | Created | 1.0 |
+| `codegen-orchestrator` | Governs the workflow | Created | 1.1 |
 | `ticket-writer` | Stage 1: requirements to ticket | Created | 1.0 |
 | (future stages) | Design review, code generation, tests, documentation | Not yet defined | - |
 
@@ -26,20 +26,27 @@ User input -> [Orchestrator] -> Stage 1: ticket-writer -> checkpoint -> (future 
 
 **Triggers when.** The user wants to go from requirements or designs to a ticket, and later to code and documentation.
 
-**Inputs.** The user's source material and approvals.
+**Inputs.** The user's source material and approvals, plus a delivery choice (Jira or manual) made once at the start.
 
-**Outputs.** A workflow state block shown at each checkpoint, and the approved output of each stage.
+**Outputs.** A workflow state block shown at each checkpoint, the approved output of each stage, and delivery of each approved ticket (created in Jira, or presented as copy-ready blocks).
 
 **Key behaviors.**
 - Runs one stage at a time and never starts a stage before the previous one is approved.
 - Requires explicit user approval at each checkpoint.
 - Never invents missing inputs; asks the user instead.
-- Keeps a visible workflow state block (statuses: pending, in progress, awaiting approval, approved, needs changes).
+- Keeps a visible workflow state block (statuses: pending, in progress, awaiting approval, approved, needs changes), including delivery mode, Jira key, board and board check result.
 - Uses a stage registry table; adding a stage means adding a row.
+- Asks once, at the start, whether to connect to Jira or deliver manually. The user can switch at any time.
+
+**Delivery options.**
+- **Jira mode.** The orchestrator first checks that a Jira-capable tool is available (in Claude, the Atlassian connector) and says so plainly if not. It collects the project key, issue type (default Story) and optional labels, components, epic or assignee. It then runs the board check described below. After each ticket is approved it shows a preview, waits for explicit approval, creates the issue, records the key, and replaces `TBD` in the AI spec's `ticket.id` with the real key. Part 1 goes in the description; Part 2 goes in a code block under an "AI spec" heading by default, or as a `.yaml` attachment if the tool supports it.
+- **Board check (Jira mode, read-only).** The orchestrator lists the project's boards and asks which one to use (or confirms it if there is only one). It then compares the board's columns and the project workflow against the required statuses: To Do, In Progress, In Test, Done. Names are matched case-insensitively, ignoring spaces, hyphens and slashes, with no guessing. It reports a table of found and missing statuses and, for any gap, offers three options: the user fixes it in Jira and the check is re-run, the user maps an existing status to the missing one, or the user explicitly accepts the gap. No tickets are created until the user chooses. The required-status table lives in the orchestrator's `SKILL.md` and can be edited.
+- **Manual mode.** The orchestrator presents Part 1 and Part 2 in separate copy-ready blocks and optionally asks the user to paste back the Jira key once the issue exists.
+- **Safeguards.** No Jira issue is created or changed without approval of the exact content. The skill never asks for or stores credentials; access comes only from a connector the user has set up.
 
 **Files.**
 - `SKILL.md`: instructions and stage registry.
-- `references/workflow-state-template.md`: the state block format with an example.
+- `references/workflow-state-template.md`: the state block format with Jira-mode and manual-mode examples.
 
 **How to extend.** Create the new stage skill, add a row to the stage registry in `SKILL.md` (skill name, input, output, checkpoint), and add the stage to the state template and to the table above.
 
@@ -90,3 +97,4 @@ User input -> [Orchestrator] -> Stage 1: ticket-writer -> checkpoint -> (future 
 |------|--------|
 | 2026-12-03 | Created `codegen-orchestrator` 1.0 and `ticket-writer` 1.0 |
 | 2026-12-03 | Moved skills, docs and scripts under `AI/`; added empty `Code/` folder for generated code |
+| 2026-12-03 | `codegen-orchestrator` 1.1: added one-time delivery setup (Jira connection or manual copy), a read-only Jira board and status check (To Do, In Progress, In Test, Done), and a delivery step after each approved ticket; state template gains delivery mode, Jira key, board and board check result |
