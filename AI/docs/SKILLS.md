@@ -7,7 +7,7 @@ Living document for the thesis project "End-to-End AI Workflow for Automated Cod
 The workflow turns technical requirements and designs into generated code and documentation. Each stage is a skill. One orchestrator skill governs all stages, runs them in order, and stops at manual checkpoints where the AI confirms details with the user before moving on.
 
 ```
-User input -> [Orchestrator: delivery setup] -> Stage 1: design-analyzer (optional) -> checkpoint -> Stage 2: ticket-writer -> checkpoint -> delivery (Jira or manual) -> (future stages) -> code and documentation
+User input -> [Orchestrator: delivery setup] -> Stage 1: design-analyzer (Miro) or figma-design-analyzer (Figma), optional -> checkpoint -> Stage 2: ticket-writer -> checkpoint -> delivery (Jira or manual) -> (future stages) -> code and documentation
 ```
 
 ### Status
@@ -16,9 +16,10 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 | Skill | Role | Status | Version |
 |-------|------|--------|---------|
-| `codegen-orchestrator` | Governs the workflow | Created | 1.3 |
-| `design-analyzer` | Stage 1 (optional): design to design summary | Created | 1.1 |
-| `ticket-writer` | Stage 2: requirements to ticket | Created | 1.2 |
+| `codegen-orchestrator` | Governs the workflow | Created | 1.4 |
+| `design-analyzer` | Stage 1 (optional): Miro or images to design summary | Created | 1.1 |
+| `figma-design-analyzer` | Stage 1 (optional): Figma design to design summary | Created, not yet tested on a live file | 1.0 |
+| `ticket-writer` | Stage 2: requirements to ticket | Created | 1.3 |
 | (future stages) | Code generation, tests, documentation | Not yet defined | - |
 
 ---
@@ -40,6 +41,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 - Keeps a visible workflow state block (statuses: pending, in progress, awaiting approval, approved, needs changes, skipped), including delivery mode, Jira key, board and board check result.
 - Uses a stage registry table; adding a stage means adding a row. The table marks which stages are optional.
 - Asks for every ticket whether a design exists (a Miro board, images, or none). If the user says none, the design stage is marked `skipped` with a reason and the workflow goes straight to the ticket stage. An optional stage is never skipped without asking and never made mandatory.
+- Picks the stage 1 skill by design source: Figma goes to `figma-design-analyzer`; Miro, images or a pasted description go to `design-analyzer`. It asks where the design lives for every ticket.
 - Passes the approved design summary to `ticket-writer` unchanged.
 - Asks once, at the start, whether to connect to Jira or deliver manually. The user can switch at any time.
 
@@ -89,6 +91,33 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 ---
 
+## figma-design-analyzer (Stage 1, optional)
+
+**Role.** The Figma counterpart of `design-analyzer`. It analyzes a Figma design and produces the same traceable design summary, so `ticket-writer` can use either. It was added as a separate skill so each design source has its own tool handling, and so Miro-only users do not need the Figma connector.
+
+**Triggers when.** The design is in Figma: a file, page or frame link, or exported Figma images. The orchestrator asks where the design lives for every ticket and routes to this skill for Figma.
+
+**Inputs.** A Figma link (a link with `node-id` names one frame or layer), or exported images, a PDF, or a text description, plus the goal of the ticket if known.
+
+**Outputs.** The design summary in the same format as `design-analyzer`, with Figma node IDs as locations and `[figma D-n]` provenance markers, plus an optional "Design tokens and styles" section (colors, typography, spacing, auto layout, radius, shadows, named variables).
+
+**Process.** Same seven steps as `design-analyzer`: confirm scope, get the design (check for a Figma tool first; structure, then screenshot, then node details), catalog items, analyze, mark provenance, flag problems, checkpoint.
+
+**Design decisions.**
+- Read-only on Figma: it never uses tools that create, edit or generate content, and never adds comments.
+- Generated code returned by Figma tools is not copied into the summary, because this stage describes the design, not an implementation.
+- Component variants are recorded as states, and states that are missing are listed as gaps.
+- A prototype link counts as a statement from the design; the order of frames alone is inferred.
+- It flags hidden layers, draft or old frames, detached components, placeholder text, and parts of the file the tool cannot read (comments, dev-mode notes).
+- It works without the Figma connector by accepting exported images, PDFs or text.
+- The summary template is a copy of the one in `design-analyzer`, because skills are packaged and uploaded separately. If the template changes in one, change it in the other too.
+
+**Files.**
+- `SKILL.md`: instructions.
+- `references/design-summary-template.md`: the summary format with a short worked example.
+
+---
+
 ## ticket-writer (Stage 2)
 
 **Role.** Converts technical requirements and designs into a Jira-ready ticket with two parts that describe the same work.
@@ -98,7 +127,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 **Inputs.** Requirements, constraints, tech stack, answers to the skill's clarifying questions, and the approved design summary from `design-analyzer` when the design stage ran.
 
 **Outputs.**
-- **Part 1, human-readable:** issue type, summary, description, Given/When/Then scenarios, acceptance criteria, dev notes, QA notes, assumptions, open questions.
+- **Part 1, human-readable**, in this order: issue type, summary, description, acceptance criteria, dev notes, QA notes, assumptions, open questions, and the Given/When/Then scenarios last.
 - **Part 2, AI-readable:** a YAML spec with goal, context, scope, atomic requirements, interfaces, data model, behavior rules, edge cases, tests, deliverables, constraints, and open questions.
 
 **Process.**
@@ -139,5 +168,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 | 2026-12-03 | `codegen-orchestrator` 1.1: added one-time delivery setup (Jira connection or manual copy), a read-only Jira board and status check (To Do, In Progress, In Test, Done), and a delivery step after each approved ticket; state template gains delivery mode, Jira key, board and board check result |
 | 2026-12-03 | Added `MIGRATION.md` to record changes between skill versions, with compatibility and upgrade steps |
 | 2026-12-03 | `codegen-orchestrator` 1.2: Jira delivery setup now looks up sites, projects, issue types and boards from Jira and lets the user pick, with a fallback to typed values |
+| 2026-12-04 | `ticket-writer` 1.3: the Scenarios section moves to the end of Part 1 (after Open questions, before Part 2); template and example updated |
+| 2026-12-04 | Added `figma-design-analyzer` 1.0 (stage 1, reads Figma designs into the same design summary). `codegen-orchestrator` 1.4: stage 1 has one skill per design source and the orchestrator routes by source |
 | 2026-12-04 | `ticket-writer` 1.2: asks the test approach on every run and allows `tests: none` when no automated tests are chosen. `design-analyzer` 1.1: adds the `[user answer]` provenance marker |
 | 2026-12-03 | Added `design-analyzer` 1.0 (optional stage 1, reads Miro designs or images into a traceable design summary). `codegen-orchestrator` 1.3: stage registry gains an optional stage, the ticket stage becomes stage 2, new `skipped` status, per-ticket design question. `ticket-writer` 1.1: accepts the design summary and adds `design_refs` to the AI spec |

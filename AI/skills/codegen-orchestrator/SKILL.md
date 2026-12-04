@@ -1,6 +1,6 @@
 ---
 name: codegen-orchestrator
-description: Runs the end-to-end AI code generation workflow. Use when the user wants to go from technical requirements or designs to a Jira-ready ticket and, in later stages, to generated code and documentation. Runs an optional design analysis stage when a design (for example a Miro board) exists and skips it when not. Sets up ticket delivery (Jira connection with a board and status check, or manual copy), coordinates the stage skills in order, tracks workflow state, and enforces manual confirmation checkpoints.
+description: Runs the end-to-end AI code generation workflow. Use when the user wants to go from technical requirements or designs to a Jira-ready ticket and, in later stages, to generated code and documentation. Runs an optional design analysis stage when a design (a Miro board or a Figma file) exists and skips it when not. Sets up ticket delivery (Jira connection with a board and status check, or manual copy), coordinates the stage skills in order, tracks workflow state, and enforces manual confirmation checkpoints.
 ---
 
 # Codegen Orchestrator
@@ -22,8 +22,10 @@ You govern a multi-stage workflow that turns technical requirements and designs 
 
 | # | Stage | Skill | Optional | Input | Output | Checkpoint after |
 |---|-------|-------|----------|-------|--------|------------------|
-| 1 | Design analysis | `design-analyzer` | Yes: skip when the work has no design (for example a backend service) | A Miro board link, exported images or screenshots, or a pasted description | Design summary, traceable to design items | Yes: user approves the summary |
+| 1 | Design analysis | One of: `design-analyzer` (Miro board, exported images or screenshots, pasted description) or `figma-design-analyzer` (Figma link, or exported Figma images) | Yes: skip when the work has no design (for example a backend service) | The design source, chosen by the user | Design summary, traceable to design items (same format from either skill) | Yes: user approves the summary |
 | 2 | Requirements to ticket | `ticket-writer` | No | Technical requirements from the user, plus the approved design summary if stage 1 ran | Jira ticket: human-readable part and AI-readable spec | Yes: user approves the ticket |
+
+**Choosing the stage 1 skill.** Stage 1 has one skill per design source. Pick by what the user gives you: a Figma link or Figma exports means `figma-design-analyzer`; a Miro link, plain images, or a pasted description means `design-analyzer`. If the source is unclear, ask. Run only one of them per ticket unless the user says the design is split across both sources; then run each in turn and pass both approved summaries to the ticket stage. Record which skill ran in the state block.
 
 Later stages (for example code generation, tests, documentation) are not yet defined. When one is added, append a row to this table and follow the same pattern: named skill, optional or not, defined input, defined output, checkpoint.
 
@@ -78,8 +80,8 @@ The check is read-only. Never change a board, workflow, or status.
 
 ## How to run the workflow
 
-1. **Start.** Run the delivery setup above. Then ask the user for the source material (requirements, links, pasted text). Ask whether there is a design for this work (a Miro board link, exported images, or none). Ask this for every ticket, because some work, such as a backend service, has no design. Create the workflow state block with every registered stage marked `pending`.
-2. **Run a stage.** Mark it `in progress`. Invoke the stage skill by name. If your platform cannot load skills by name, open that skill's `SKILL.md` and follow it as written. If the stage is optional and the user said it does not apply (for example, there is no design), mark it `skipped`, note the reason in the state block, and go to the next stage.
+1. **Start.** Run the delivery setup above. Then ask the user for the source material (requirements, links, pasted text). Ask whether there is a design for this work and where it lives (a Miro board link, a Figma link, exported images, or none). Ask this for every ticket, because some work, such as a backend service, has no design. Create the workflow state block with every registered stage marked `pending`.
+2. **Run a stage.** Mark it `in progress`. Invoke the stage skill by name (for stage 1, the one that matches the design source). If your platform cannot load skills by name, open that skill's `SKILL.md` and follow it as written. If the stage is optional and the user said it does not apply (for example, there is no design), mark it `skipped`, note the reason in the state block, and go to the next stage.
 3. **Run the checkpoint.** When the stage finishes, present:
    - The stage output.
    - Assumptions made and open questions.
@@ -108,7 +110,7 @@ The check is read-only. Never change a board, workflow, or status.
 
 - Pass the approved output of a stage to the next stage unchanged, apart from filling in the Jira key as described above. Do not summarize or rewrite it.
 - If the user edits an approved output later, treat it as a change request: update the state block, and re-run any downstream stage that depended on it after asking the user. In Jira mode, ask before updating the existing issue.
-- Pass the approved design summary from `design-analyzer` to `ticket-writer` as an additional input, unchanged. If the design stage was skipped, `ticket-writer` works from the requirements alone.
+- Pass the approved design summary from `design-analyzer` or `figma-design-analyzer` to `ticket-writer` as an additional input, unchanged. If the design stage was skipped, `ticket-writer` works from the requirements alone.
 - If a stage reports blocking open questions, stop and resolve them with the user before the checkpoint.
 
 ## What to avoid
@@ -122,4 +124,5 @@ The check is read-only. Never change a board, workflow, or status.
 - Creating tickets before the board check passes or the user chooses how to handle a gap.
 - Changing a Jira board, workflow, or status. The check only reads.
 - Making the design stage mandatory, or skipping it without asking the user.
-- Changing anything on a Miro board. Design analysis only reads.
+- Changing anything on a Miro board or in a Figma file. Design analysis only reads.
+- Running the wrong design skill for the source, or sending a Figma link to `design-analyzer`.

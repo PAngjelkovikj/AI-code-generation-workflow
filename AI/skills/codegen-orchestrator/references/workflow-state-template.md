@@ -14,8 +14,8 @@ Delivery mode: <jira | manual>
 Jira target: <site, project key, board, issue type, AI spec placement - or "n/a" in manual mode>
 Board check: <passed | gaps accepted (list) | mapped (list) | not run - or "n/a" in manual mode>
 
-Stage 1 - Design analysis (design-analyzer, optional): <status>
-  Source: <Miro link or file names, or "none">
+Stage 1 - Design analysis (<design-analyzer | figma-design-analyzer>, optional): <status>
+  Source: <Miro link, Figma link, or file names, or "none">
   Approved output: <design summary title, or "none yet">
   Skipped because: <reason, only if skipped>
   Open questions: <list, or "none">

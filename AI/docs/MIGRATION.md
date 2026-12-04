@@ -18,7 +18,9 @@ Every change to a skill must update this file and the version table and change l
 
 | Orchestrator | ticket-writer | design-analyzer | Notes |
 |--------------|---------------|-----------------|-------|
-| 1.3 | 1.2 | 1.1 | Current. |
+| 1.4 | 1.3 | 1.1 | Current. Also needs figma-design-analyzer 1.0 for Figma designs. |
+| 1.4 | 1.2 | 1.1 | Superseded by ticket-writer 1.3. |
+| 1.3 | 1.2 | 1.1 | Superseded by orchestrator 1.4. |
 | 1.3 | 1.1 | 1.0 | Superseded by ticket-writer 1.2 and design-analyzer 1.1. |
 | 1.2 | 1.0 | not available | Superseded by orchestrator 1.3. |
 | 1.1 | 1.0 | not available | Superseded by orchestrator 1.2. |
@@ -35,6 +37,24 @@ Every change to a skill must update this file and the version table and change l
 ---
 
 ## codegen-orchestrator
+
+### 1.4 (from 1.3)
+
+Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md`). Date: 2026-12-04.
+
+**Added**
+- Stage 1 now has one skill per design source. A rule for choosing it: a Figma link or Figma exports go to `figma-design-analyzer`; a Miro link, plain images or a pasted description go to `design-analyzer`. If the design is split across both, each runs in turn and both approved summaries go to the ticket stage.
+- A "what to avoid" entry against running the wrong design skill for the source.
+
+**Changed**
+- The per-ticket design question now also asks where the design lives (Miro, Figma, exported images, or none).
+- The stage 1 registry row lists both skills. The state template shows which skill ran, and the source can be a Figma link.
+- The handoff rule and the read-only rule cover Figma.
+
+**Breaking:** No. Workflows that use only Miro or no design behave as before.
+
+**Action required**
+- Replace the orchestrator and upload `figma-design-analyzer` 1.0. To let it read Figma files, connect the Figma connector. Without it, the skill asks for exported images, a PDF, or a text description.
 
 ### 1.3 (from 1.2)
 
@@ -106,6 +126,19 @@ Initial release. Runs stages in order from a stage registry, enforces manual app
 
 ## ticket-writer
 
+### 1.3 (from 1.2)
+
+Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md`). Date: 2026-12-04.
+
+**Changed**
+- Part 1 section order. The Scenarios section moves from after the Description to the end of Part 1, after Open questions and directly before Part 2. The new order is Summary, Description, Acceptance criteria, Dev notes, QA notes, Assumptions, Open questions, Scenarios.
+- The ticket template and the worked example follow the new order.
+
+**Breaking:** No. The content, the IDs (Scenario n, AC-n, SC-n, REQ-n) and Part 2 are unchanged; only the position of one section moves. Tickets created under 1.2 stay valid and need no edits. Acceptance criteria still refer to scenarios by number, now before the scenarios appear.
+
+**Action required**
+- Replace the skill with the new version.
+
 ### 1.2 (from 1.1)
 
 Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md`). Date: 2026-12-04.
@@ -147,6 +180,20 @@ Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md
 Commit: `6462c93`. Date: 2026-12-03.
 
 Initial release. Turns requirements and designs into a Jira-ready ticket with a human-readable part (Given/When/Then scenarios, acceptance criteria, dev notes, QA notes) and an AI-readable YAML spec. Includes a consistency check and a mandatory approval checkpoint.
+
+---
+
+## figma-design-analyzer
+
+### 1.0
+
+Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md`). Date: 2026-12-04.
+
+Initial release. A stage 1 skill (optional stage) that analyzes a Figma design (a file, page or frame link, or exported images) and produces the same design summary as `design-analyzer`, with Figma node IDs as locations and `[figma D-n]` markers. Adds an optional "Design tokens and styles" section, records component variants as states, and flags hidden layers, detached components, draft frames and placeholder text. Read-only on Figma: it never uses tools that create or generate content, never adds comments, and does not copy generated code into the summary.
+
+`ticket-writer` 1.2 accepts its summaries without changes; it ignores the optional tokens section.
+
+Not yet tested against a live Figma file: the Figma connector was not connected when this skill was written.
 
 ---
 

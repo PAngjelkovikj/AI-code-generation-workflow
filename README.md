@@ -8,7 +8,8 @@ A set of portable skills that turn technical requirements and designs into a Jir
 AI/
   skills/
     codegen-orchestrator/   governs the workflow
-    design-analyzer/        stage 1 (optional): design to design summary
+    design-analyzer/        stage 1 (optional): Miro or images to design summary
+    figma-design-analyzer/  stage 1 (optional): Figma design to design summary
     ticket-writer/          stage 2: requirements to ticket
   docs/
     SKILLS.md               documentation of every skill

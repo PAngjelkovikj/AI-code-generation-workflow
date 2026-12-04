@@ -37,6 +37,8 @@ If the input is otherwise complete, skip the other questions. For minor gaps, ma
 ### Step 3: Draft the ticket
 Write Part 1 using `references/ticket-template.md`, then Part 2 using `references/ai-spec-schema.md`. Rules for Part 1:
 
+- **Section order:** Summary, Description, Acceptance criteria, Dev notes, QA notes, Assumptions, Open questions, and Scenarios last. The scenarios are always the final section of Part 1, directly before Part 2. Number them Scenario 1, 2, 3 in the order they appear.
+
 - **Summary:** one line, starting with a verb, under 100 characters.
 - **Description:** two to four sentences: who needs what and why.
 - **Scenarios (Given/When/Then):** one scenario per distinct behavior. Cover the main flow, each alternative flow, and each error or edge case. Each scenario has a short title, exactly one `When`, and observable `Then` outcomes. Use `And` for additional steps. Write in plain language and avoid implementation detail.
@@ -68,7 +70,7 @@ Do not mark the ticket final until the user approves. Apply requested changes, r
 
 ## Output format
 
-Deliver the ticket as markdown with two clearly separated sections, `## Part 1: Human-readable ticket` and `## Part 2: AI-readable spec`, so Part 1 can be pasted into Jira and Part 2 into a code block, comment, or attachment. State the Jira issue type you assumed (Story by default).
+Deliver the ticket as markdown with two clearly separated sections, `## Part 1: Human-readable ticket` and `## Part 2: AI-readable spec`, so Part 1 can be pasted into Jira and Part 2 into a code block, comment, or attachment. Within Part 1, keep the section order from Step 3 (scenarios last). State the Jira issue type you assumed (Story by default).
 
 ## Quality bar
 

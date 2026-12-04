@@ -14,6 +14,33 @@ Summary: Allow users to reset their password by email
 ## Description
 Users who forgot their password need a secure way to regain access. They request a reset link by email and use it to choose a new password.
 
+## Acceptance criteria
+- [ ] AC-1: A registered email receives exactly one reset link per request (Scenario 1)
+- [ ] AC-2: The confirmation message is identical for known and unknown emails (Scenarios 1, 2)
+- [ ] AC-3: A reset link works only once and only within 30 minutes of issue (Scenarios 3, 4)
+- [ ] AC-4: Passwords shorter than 8 characters are rejected with a clear message (Scenario 5)
+- [ ] AC-5: A successful reset updates the stored password hash (Scenario 3)
+
+## Dev notes
+- Suggested approach: store a hashed reset token with an expiry timestamp; compare using the hash of the submitted token.
+- Affected components: auth routes, user model, email service.
+- Dependencies: existing email service.
+- Data or API changes: new table `password_reset_tokens`; two new endpoints.
+- Risks: email delivery delays can make links expire before use.
+
+## QA notes
+- Test data: one registered account, one unknown email.
+- Environments: staging with a test mail inbox.
+- Regression areas: login, registration.
+- Edge cases beyond the scenarios: requesting several links in a row (only the latest should work).
+- Non-functional checks: timing of responses should not reveal whether an email exists.
+
+## Assumptions
+- The existing email service can send transactional emails.
+
+## Open questions
+- None
+
 ## Scenarios
 
 ### Scenario 1: Request a reset link (main flow)
@@ -45,33 +72,6 @@ Given a reset link that is still valid
 When the user submits a new password shorter than 8 characters
 Then the password is not changed
 And the user sees a message explaining the minimum length
-
-## Acceptance criteria
-- [ ] AC-1: A registered email receives exactly one reset link per request (Scenario 1)
-- [ ] AC-2: The confirmation message is identical for known and unknown emails (Scenarios 1, 2)
-- [ ] AC-3: A reset link works only once and only within 30 minutes of issue (Scenarios 3, 4)
-- [ ] AC-4: Passwords shorter than 8 characters are rejected with a clear message (Scenario 5)
-- [ ] AC-5: A successful reset updates the stored password hash (Scenario 3)
-
-## Dev notes
-- Suggested approach: store a hashed reset token with an expiry timestamp; compare using the hash of the submitted token.
-- Affected components: auth routes, user model, email service.
-- Dependencies: existing email service.
-- Data or API changes: new table `password_reset_tokens`; two new endpoints.
-- Risks: email delivery delays can make links expire before use.
-
-## QA notes
-- Test data: one registered account, one unknown email.
-- Environments: staging with a test mail inbox.
-- Regression areas: login, registration.
-- Edge cases beyond the scenarios: requesting several links in a row (only the latest should work).
-- Non-functional checks: timing of responses should not reveal whether an email exists.
-
-## Assumptions
-- The existing email service can send transactional emails.
-
-## Open questions
-- None
 
 ---
 
