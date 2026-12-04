@@ -2,6 +2,8 @@
 
 A set of portable skills that turn technical requirements and designs into a Jira-ready ticket (and, in later stages, generated code and documentation). One orchestrator skill governs the stages and enforces manual checkpoints.
 
+**New here and not technical?** Follow the step-by-step guide in [`AI/docs/INSTALLATION.md`](AI/docs/INSTALLATION.md). It covers Claude and other AI assistants.
+
 ## Repository layout
 
 ```
@@ -12,6 +14,7 @@ AI/
     figma-design-analyzer/  stage 1 (optional): Figma design to design summary
     ticket-writer/          stage 2: requirements to ticket
   docs/
+    INSTALLATION.md         setup guide for non-technical users (Claude and other AIs)
     SKILLS.md               documentation of every skill
     MIGRATION.md            changes between skill versions and upgrade steps
   scripts/
@@ -42,13 +45,15 @@ This checks that each skill's folder name matches its `name` field, then writes 
 
 ## Importing into Claude
 
-1. Build the packages, then open Settings, then the skills section, and upload each ZIP from `AI/dist/` separately (feature availability depends on your plan).
+1. Build the packages, then open Customize, then Skills (claude.ai/customize/skills), click + then Create skill then Upload a skill, and upload each ZIP from `AI/dist/` separately. Code execution must be turned on in Settings, then Capabilities.
 2. Turn the skills on. The design stage is optional; the orchestrator skips it when you say a ticket has no design.
-3. Start a chat and say you want to turn requirements into a ticket. The orchestrator takes over and runs the workflow.
+3. Start a new chat and say you want to turn requirements into a ticket. The orchestrator checks your connectors, then runs the workflow.
+
+The full, plain-language version of these steps is in [`AI/docs/INSTALLATION.md`](AI/docs/INSTALLATION.md).
 
 ## Using with other AIs
 
-Each skill is a folder with a plain-markdown `SKILL.md` and reference files. If the tool does not support skills, paste the orchestrator `SKILL.md` into the system prompt or project instructions, and supply the stage skill files when that stage starts.
+Each skill is a folder with a plain-markdown `SKILL.md` and reference files. Claude Code reads the folders directly from its `.claude/skills` folder. If a tool does not support skills, paste the orchestrator `SKILL.md` into the system prompt or project instructions, and supply the stage skill files when that stage starts. [`AI/docs/INSTALLATION.md`](AI/docs/INSTALLATION.md) has the steps for Claude Code, ChatGPT and any other assistant.
 
 ## Updating skills
 

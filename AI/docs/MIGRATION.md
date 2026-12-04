@@ -34,7 +34,7 @@ Every change to a skill must update this file and the version table and change l
 1. Pull the latest version of the repository.
 2. Read the entries below for every version between your current one and the latest. Follow each "Action required" line.
 3. Rebuild the packages: `python3 AI/scripts/package.py`.
-4. In Claude, upload the new ZIP from `AI/dist/` to replace the old skill. In other AI tools, replace the pasted `SKILL.md` and reference files with the new ones.
+4. In Claude, delete the old version of the skill (Customize, then Skills), then upload the new ZIP from `AI/dist/`. In other AI tools, replace the pasted `SKILL.md` and reference files with the new ones. Step-by-step instructions for non-technical users are in `INSTALLATION.md`.
 5. Start a new chat so the updated skill is loaded.
 
 ---
