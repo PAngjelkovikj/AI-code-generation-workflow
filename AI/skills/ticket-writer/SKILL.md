@@ -1,6 +1,6 @@
 ---
 name: ticket-writer
-description: Turns technical requirements or designs into a Jira-ready ticket with two parts - a human-readable part (summary, Given/When/Then scenarios, acceptance criteria, dev notes, QA notes) and an AI-readable spec structured for code generation. Use when the user provides requirements, a design, or a feature idea and wants a ticket, or when the codegen-orchestrator reaches the ticket stage. Uses an approved design summary from design-analyzer when one exists.
+description: Turns technical requirements or designs into a Jira-ready ticket with two parts - a human-readable part (summary, description, acceptance criteria, dev notes, QA notes, assumptions, and Given/When/Then scenarios last) and an AI-readable spec structured for code generation. Use when the user provides requirements, a design, or a feature idea and wants a ticket, or when the codegen-orchestrator reaches the ticket stage. Uses an approved design summary from design-analyzer or figma-design-analyzer when one exists.
 ---
 
 # Ticket Writer
@@ -15,7 +15,7 @@ Convert the user's technical requirements and designs into one ticket with two p
 ### Step 1: Read the input
 Read everything the user provided. Identify the goal, the users or systems involved, constraints, and anything technical (stack, APIs, data, existing code).
 
-**Design summary (optional input).** If an approved design summary from `design-analyzer` is provided, treat it as the source for behavior that the design shows (screens, flows, states, text, data). Rules for using it:
+**Design summary (optional input).** If an approved design summary from `design-analyzer` or `figma-design-analyzer` is provided, treat it as the source for behavior that the design shows (screens, flows, states, text, data). Rules for using it:
 - Cite the design items (D-n) that a scenario, criterion, or requirement is based on.
 - Do not add screens, elements, or flows that are not in the summary. If a requirement conflicts with the design, ask the user which one is right.
 - Items the summary marks as `[user answer]` were stated by the user and are treated as confirmed facts. Items it marks as inferred, and gaps it lists, go under Assumptions or Open questions, not into the ticket as facts.

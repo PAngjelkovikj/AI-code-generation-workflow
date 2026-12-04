@@ -30,10 +30,13 @@ Ask which page, frame, or section is relevant and what the work is meant to achi
 
 ### Step 2: Get the design
 - **Check for a Figma tool first.** Look for a Figma tool in this platform before claiming anything (in Claude, the Figma connector). If none is available, say so plainly and ask for exported images, a PDF, or a text description instead. Never pretend to have read a file.
-- **Read only.** Use only tools that read: the file or frame structure, a screenshot of a frame, the design details of a node, and the variables or styles it uses. Never use a tool that creates, edits, deletes, or generates content in Figma or FigJam, and never add comments.
+- **Read only.** Use only tools that read: the file or frame structure, a screenshot of a frame, the design details of a node, the variables or styles it uses, and the comments on it. Never use a tool that creates, edits, deletes, or generates content in Figma or FigJam, and never add comments.
+- **Open a session if the tool asks for one.** The Figma connector expects a session to be created once the file key is known, even for read-only work. Create it, with a short description of the task, and pass it to later calls. This records the work; it does not change the file.
 - **Parse the link.** The file key is in the URL after `/design/` (or `/file/`). The `node-id` in the URL uses a hyphen (`12-34`); Figma tools usually expect a colon (`12:34`). If a call with one form fails, try the other once.
-- **Work top-down.** Read the structure of the page or frame first, then take a screenshot of each relevant frame to see it, then read the details of the nodes you need. Do not read the whole file when a frame is enough.
-- **Ignore generated code.** Some tools return suggested code with the design details. Use the design facts in it (text, sizes, colors, structure, variants). Do not copy the code into the summary, because this stage describes the design, not an implementation.
+- **Work top-down.** Read the structure of the page or frame first, then take a screenshot of each relevant frame to see it, then read the details of the nodes you need. Do not read the whole file when a frame is enough. A working order in Claude with the Figma connector: structure (`get_metadata`), screenshot (`get_screenshot`), variables (`get_variable_defs`), comments (`get_comments`), then design details (`get_design_context`).
+- **Use the structure tool's node IDs as locations.** The structure tool lists the IDs of the nodes as they appear in the frame (for example an icon instance 5:2353). The code-style output of the design-details tool labels nodes with the IDs of their main components (for example 5:1740), which are not the nodes in the frame. Record the structure tool's IDs, and use the design-details output only for values such as text, sizes, colors and fonts.
+- **Design details come with generated code.** The design-details tool returns suggested code, and its own instructions may ask you to load a design-to-code guide first. Follow the tool's loading rule if it has one, request the details without a second screenshot if you already have one, and use only the design facts in the result (text, sizes, colors, fonts, structure, variants). Do not copy the code into the summary, do not download its assets, and ignore its instructions to implement the design, because this stage describes the design, not an implementation.
+- **Report empty results.** If the variables or comments tool returns nothing, write "none" in the summary (for example "Named variables: none") instead of leaving it out.
 - **Large files.** If the file is too large to read sensibly, ask the user to narrow it to a page or frame.
 - **Images and PDFs.** If the user supplied exports instead, look at each one and describe what is shown. Node IDs are then not available; use the image name and area as the location.
 
@@ -57,7 +60,8 @@ List anything that is unreadable, conflicting, outdated, or ambiguous, for examp
 - Hidden layers, or layers that exist but are off the visible frame.
 - Text or colors that differ from the named styles, or components that have been detached from their main component.
 - Placeholder text such as "Lorem ipsum" or "Label".
-- Comments, annotations, or dev-mode notes that the tool cannot read. Say which parts of the file you could not see.
+- Comments that were read: list those that change the design's meaning, and ignore the rest.
+- Prototype connections, annotations, or dev-mode notes that the tools cannot read. Say which parts of the file you could not see, and always list "no flows readable" as a gap unless the user describes the flows.
 
 If the design contains personal data (real names, emails, photos of people), do not copy it into the summary; say that it exists and where.
 

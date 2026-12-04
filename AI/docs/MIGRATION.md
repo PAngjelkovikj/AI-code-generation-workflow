@@ -12,19 +12,21 @@ Each skill has its own version number: `MAJOR.MINOR.PATCH`.
 - **MINOR:** new behavior that is backward compatible. Existing workflows keep working.
 - **PATCH:** wording fixes, clarifications, and corrections with no change in behavior.
 
-Every change to a skill must update this file and the version table and change log in `SKILLS.md` in the same commit.
+Every change to a skill must update this file and the version table and change log in `SKILLS.md` in the same commit. The commit hash of an entry is filled in by the next commit, because a commit cannot contain its own hash. A version is never edited after it has been pushed: a later correction gets its own entry.
 
 ## Compatibility
 
-| Orchestrator | ticket-writer | design-analyzer | Notes |
-|--------------|---------------|-----------------|-------|
-| 1.4 | 1.3 | 1.1 | Current. Also needs figma-design-analyzer 1.0 for Figma designs. |
-| 1.4 | 1.2 | 1.1 | Superseded by ticket-writer 1.3. |
-| 1.3 | 1.2 | 1.1 | Superseded by orchestrator 1.4. |
-| 1.3 | 1.1 | 1.0 | Superseded by ticket-writer 1.2 and design-analyzer 1.1. |
-| 1.2 | 1.0 | not available | Superseded by orchestrator 1.3. |
-| 1.1 | 1.0 | not available | Superseded by orchestrator 1.2. |
-| 1.0 | 1.0 | not available | Superseded by orchestrator 1.1. |
+| Orchestrator | ticket-writer | design-analyzer | figma-design-analyzer | Notes |
+|--------------|---------------|-----------------|-----------------------|-------|
+| 1.4 | 1.3.1 | 1.1 | 1.1 | Current. |
+| 1.4 | 1.3 | 1.1 | 1.1 | Superseded by ticket-writer 1.3.1. |
+| 1.4 | 1.3 | 1.1 | 1.0 | Superseded by figma-design-analyzer 1.1. |
+| 1.4 | 1.2 | 1.1 | 1.0 | Superseded by ticket-writer 1.3. |
+| 1.3 | 1.2 | 1.1 | not available | Superseded by orchestrator 1.4. |
+| 1.3 | 1.1 | 1.0 | not available | Superseded by ticket-writer 1.2 and design-analyzer 1.1. |
+| 1.2 | 1.0 | not available | not available | Superseded by orchestrator 1.3. |
+| 1.1 | 1.0 | not available | not available | Superseded by orchestrator 1.2. |
+| 1.0 | 1.0 | not available | not available | Superseded by orchestrator 1.1. |
 
 ## How to upgrade a skill
 
@@ -40,7 +42,7 @@ Every change to a skill must update this file and the version table and change l
 
 ### 1.4 (from 1.3)
 
-Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md`). Date: 2026-12-04.
+Commit: `2383c82`. Date: 2026-12-04.
 
 **Added**
 - Stage 1 now has one skill per design source. A rule for choosing it: a Figma link or Figma exports go to `figma-design-analyzer`; a Miro link, plain images or a pasted description go to `design-analyzer`. If the design is split across both, each runs in turn and both approved summaries go to the ticket stage.
@@ -58,7 +60,7 @@ Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md
 
 ### 1.3 (from 1.2)
 
-Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md`). Date: 2026-12-03.
+Commit: `0664e8c`. Date: 2026-12-03.
 
 **Added**
 - An optional first stage, design analysis (`design-analyzer`), in the stage registry. The registry table gains an "Optional" column.
@@ -81,7 +83,7 @@ Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md
 
 ### 1.2 (from 1.1)
 
-Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md`). Date: 2026-12-03.
+Commit: `e56d35c`. Date: 2026-12-03.
 
 **Changed**
 - Jira delivery setup no longer asks the user to type the project key and other values. It looks up the accessible sites, the projects the user can create issues in, and the project's issue types with read-only Jira calls, and lets the user pick. If only one option exists, the user confirms it.
@@ -126,9 +128,21 @@ Initial release. Runs stages in order from a stage registry, enforces manual app
 
 ## ticket-writer
 
+### 1.3.1 (from 1.3)
+
+Commit: the next commit after `2383c82` (to be filled in). Date: 2026-12-04.
+
+**Changed**
+- Wording only. The skill description lists the new Part 1 order (scenarios last), and the description and Step 1 name both design skills, `design-analyzer` and `figma-design-analyzer`, as sources of the design summary.
+
+**Breaking:** No.
+
+**Action required**
+- Replace the skill with the new version if you want the corrected description.
+
 ### 1.3 (from 1.2)
 
-Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md`). Date: 2026-12-04.
+Commit: `2383c82`. Date: 2026-12-04.
 
 **Changed**
 - Part 1 section order. The Scenarios section moves from after the Description to the end of Part 1, after Open questions and directly before Part 2. The new order is Summary, Description, Acceptance criteria, Dev notes, QA notes, Assumptions, Open questions, Scenarios.
@@ -141,7 +155,7 @@ Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md
 
 ### 1.2 (from 1.1)
 
-Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md`). Date: 2026-12-04.
+Commit: `85bdaf9`. Date: 2026-12-04.
 
 **Added**
 - A test-approach question asked on every run: whether the ticket needs automated tests (which kinds and framework) or none with manual verification. The answer is never reused from an earlier ticket and never assumed.
@@ -159,7 +173,7 @@ Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md
 
 ### 1.1 (from 1.0)
 
-Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md`). Date: 2026-12-03.
+Commit: `0664e8c`. Date: 2026-12-03.
 
 **Added**
 - An optional input: the approved design summary from `design-analyzer`. Behavior taken from it cites design items (D-n). Items the summary marks as inferred, and gaps it lists, become assumptions or open questions. The skill never adds screens, elements or flows that are not in the design.
@@ -185,15 +199,36 @@ Initial release. Turns requirements and designs into a Jira-ready ticket with a 
 
 ## figma-design-analyzer
 
+### 1.1 (from 1.0)
+
+Commit: the next commit after `2383c82` (to be filled in). Date: 2026-12-04.
+
+Changes from the first live test on a Figma frame (a three-card "Features" section).
+
+**Added**
+- A working order of reads (structure, screenshot, variables, comments, design details) and a note to open a session first when the Figma connector asks for one. The session records the work and does not change the file.
+- A rule to use the structure tool's node IDs as locations. The code-style design-details output labels nodes with the IDs of their main components, which are not the nodes in the frame.
+- Comments are read, and only those that change the design's meaning are listed.
+- A rule to write "none" when variables or comments come back empty.
+- "No flows readable" is always listed as a gap unless the user describes the flows, because the tools used do not expose prototype connections.
+
+**Changed**
+- The generated-code rule now says what to do with the design-details tool's own instructions: follow its loading rule, do not copy or download anything from the code, and ignore its instructions to implement the design.
+
+**Breaking:** No. The summary format is unchanged.
+
+**Action required**
+- Replace the skill with the new version.
+
 ### 1.0
 
-Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md`). Date: 2026-12-04.
+Commit: `2383c82`. Date: 2026-12-04.
 
 Initial release. A stage 1 skill (optional stage) that analyzes a Figma design (a file, page or frame link, or exported images) and produces the same design summary as `design-analyzer`, with Figma node IDs as locations and `[figma D-n]` markers. Adds an optional "Design tokens and styles" section, records component variants as states, and flags hidden layers, detached components, draft frames and placeholder text. Read-only on Figma: it never uses tools that create or generate content, never adds comments, and does not copy generated code into the summary.
 
 `ticket-writer` 1.2 accepts its summaries without changes; it ignores the optional tokens section.
 
-Not yet tested against a live Figma file: the Figma connector was not connected when this skill was written.
+It was written before the Figma connector was connected, from the connector's tool list. The first live test followed in the same session; see 1.1.
 
 ---
 
@@ -201,7 +236,7 @@ Not yet tested against a live Figma file: the Figma connector was not connected 
 
 ### 1.1 (from 1.0)
 
-Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md`). Date: 2026-12-04.
+Commit: `85bdaf9`. Date: 2026-12-04.
 
 **Added**
 - A third provenance marker, `[user answer]`, for facts the user stated during the run. User answers are decided per run and never carried over from an earlier ticket.
@@ -216,7 +251,7 @@ Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md
 
 ### 1.0
 
-Commit: the commit that introduced this entry (see `git log AI/docs/MIGRATION.md`). Date: 2026-12-03.
+Commit: `0664e8c`. Date: 2026-12-03.
 
 Initial release. An optional stage that analyzes a design (a Miro board, exported images or screenshots, or a pasted description) and produces a structured design summary: numbered design items (D-n), screens and components, flows, data, rules and text, non-visible design, gaps, assumptions and open questions. Every statement is marked as taken from the board or inferred. It is read-only on Miro, never invents design elements, flags personal data instead of copying it, and has a mandatory approval checkpoint.
 

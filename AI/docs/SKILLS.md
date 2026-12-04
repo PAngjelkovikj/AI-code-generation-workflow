@@ -18,8 +18,8 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 |-------|------|--------|---------|
 | `codegen-orchestrator` | Governs the workflow | Created | 1.4 |
 | `design-analyzer` | Stage 1 (optional): Miro or images to design summary | Created | 1.1 |
-| `figma-design-analyzer` | Stage 1 (optional): Figma design to design summary | Created, not yet tested on a live file | 1.0 |
-| `ticket-writer` | Stage 2: requirements to ticket | Created | 1.3 |
+| `figma-design-analyzer` | Stage 1 (optional): Figma design to design summary | Created, tested on one live frame | 1.1 |
+| `ticket-writer` | Stage 2: requirements to ticket | Created | 1.3.1 |
 | (future stages) | Code generation, tests, documentation | Not yet defined | - |
 
 ---
@@ -101,13 +101,16 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 **Outputs.** The design summary in the same format as `design-analyzer`, with Figma node IDs as locations and `[figma D-n]` provenance markers, plus an optional "Design tokens and styles" section (colors, typography, spacing, auto layout, radius, shadows, named variables).
 
-**Process.** Same seven steps as `design-analyzer`: confirm scope, get the design (check for a Figma tool first; structure, then screenshot, then node details), catalog items, analyze, mark provenance, flag problems, checkpoint.
+**Process.** Same seven steps as `design-analyzer`: confirm scope, get the design (check for a Figma tool first; open a session if the connector asks; read structure, screenshot, variables, comments, then design details), catalog items, analyze, mark provenance (`[figma D-n]`, `[user answer]`, `[inferred]`), flag problems, checkpoint.
+
+**Tested.** Run once on a three-card "Features" frame from a community file (Figma connector, read-only). It produced a complete summary with design tokens; the findings from that run are in version 1.1.
 
 **Design decisions.**
 - Read-only on Figma: it never uses tools that create, edit or generate content, and never adds comments.
 - Generated code returned by Figma tools is not copied into the summary, because this stage describes the design, not an implementation.
 - Component variants are recorded as states, and states that are missing are listed as gaps.
-- A prototype link counts as a statement from the design; the order of frames alone is inferred.
+- A prototype link counts as a statement from the design; the order of frames alone is inferred. The tools used do not expose prototype connections, so "no flows readable" is listed as a gap unless the user describes the flows.
+- Locations use the node IDs from the structure tool, not the component IDs in the generated code.
 - It flags hidden layers, draft or old frames, detached components, placeholder text, and parts of the file the tool cannot read (comments, dev-mode notes).
 - It works without the Figma connector by accepting exported images, PDFs or text.
 - The summary template is a copy of the one in `design-analyzer`, because skills are packaged and uploaded separately. If the template changes in one, change it in the other too.
@@ -124,7 +127,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 **Triggers when.** The user provides requirements, a design, or a feature idea and wants a ticket, or when the orchestrator reaches stage 2.
 
-**Inputs.** Requirements, constraints, tech stack, answers to the skill's clarifying questions, and the approved design summary from `design-analyzer` when the design stage ran.
+**Inputs.** Requirements, constraints, tech stack, answers to the skill's clarifying questions, and the approved design summary from `design-analyzer` or `figma-design-analyzer` when the design stage ran.
 
 **Outputs.**
 - **Part 1, human-readable**, in this order: issue type, summary, description, acceptance criteria, dev notes, QA notes, assumptions, open questions, and the Given/When/Then scenarios last.
@@ -168,6 +171,8 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 | 2026-12-03 | `codegen-orchestrator` 1.1: added one-time delivery setup (Jira connection or manual copy), a read-only Jira board and status check (To Do, In Progress, In Test, Done), and a delivery step after each approved ticket; state template gains delivery mode, Jira key, board and board check result |
 | 2026-12-03 | Added `MIGRATION.md` to record changes between skill versions, with compatibility and upgrade steps |
 | 2026-12-03 | `codegen-orchestrator` 1.2: Jira delivery setup now looks up sites, projects, issue types and boards from Jira and lets the user pick, with a fallback to typed values |
+| 2026-12-04 | `ticket-writer` 1.3.1: wording fixes in the description and Step 1 (new Part 1 order, both design skills named) |
+| 2026-12-04 | `figma-design-analyzer` 1.1: changes from the first live test (tool order, node IDs, generated-code handling, empty results, flows listed as a gap). Docs: real commit hashes filled into `MIGRATION.md`, compatibility table gains a `figma-design-analyzer` column, versioning rules say a pushed version is never edited |
 | 2026-12-04 | `ticket-writer` 1.3: the Scenarios section moves to the end of Part 1 (after Open questions, before Part 2); template and example updated |
 | 2026-12-04 | Added `figma-design-analyzer` 1.0 (stage 1, reads Figma designs into the same design summary). `codegen-orchestrator` 1.4: stage 1 has one skill per design source and the orchestrator routes by source |
 | 2026-12-04 | `ticket-writer` 1.2: asks the test approach on every run and allows `tests: none` when no automated tests are chosen. `design-analyzer` 1.1: adds the `[user answer]` provenance marker |
