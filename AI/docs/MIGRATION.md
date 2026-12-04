@@ -130,7 +130,7 @@ Initial release. Runs stages in order from a stage registry, enforces manual app
 
 ### 1.3.1 (from 1.3)
 
-Commit: the next commit after `2383c82` (to be filled in). Date: 2026-12-04.
+Commit: `d1305ec`. Date: 2026-12-04.
 
 **Changed**
 - Wording only. The skill description lists the new Part 1 order (scenarios last), and the description and Step 1 name both design skills, `design-analyzer` and `figma-design-analyzer`, as sources of the design summary.
@@ -201,7 +201,7 @@ Initial release. Turns requirements and designs into a Jira-ready ticket with a 
 
 ### 1.1 (from 1.0)
 
-Commit: the next commit after `2383c82` (to be filled in). Date: 2026-12-04.
+Commit: `d1305ec`. Date: 2026-12-04.
 
 Changes from the first live test on a Figma frame (a three-card "Features" section).
 
