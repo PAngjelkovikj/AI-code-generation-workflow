@@ -43,7 +43,7 @@ Every change to a skill must update this file and the version table and change l
 
 ### 1.5 (from 1.4)
 
-Commit: the next commit after `8a300a6` (to be filled in). Date: 2026-12-05.
+Commit: `42003aa`. Date: 2026-12-05.
 
 **Added**
 - A one-time connector setup at the start of every workflow, before the delivery setup. The orchestrator asks which delivery mode (Jira or manual) and which design tools (Miro, Figma, both, or none) are wanted, and checks only the connectors those answers need.
