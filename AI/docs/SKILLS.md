@@ -7,7 +7,7 @@ Living document for the thesis project "End-to-End AI Workflow for Automated Cod
 The workflow turns technical requirements and designs into generated code and documentation. Each stage is a skill. One orchestrator skill governs all stages, runs them in order, and stops at manual checkpoints where the AI confirms details with the user before moving on.
 
 ```
-User input -> [Orchestrator: delivery setup] -> Stage 1: design-analyzer (Miro) or figma-design-analyzer (Figma), optional -> checkpoint -> Stage 2: ticket-writer -> checkpoint -> delivery (Jira or manual) -> (future stages) -> code and documentation
+User input -> [Orchestrator: connector setup, delivery setup] -> Stage 1: design-analyzer (Miro) or figma-design-analyzer (Figma), optional -> checkpoint -> Stage 2: ticket-writer -> checkpoint -> delivery (Jira or manual) -> (future stages) -> code and documentation
 ```
 
 ### Status
@@ -16,7 +16,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 | Skill | Role | Status | Version |
 |-------|------|--------|---------|
-| `codegen-orchestrator` | Governs the workflow | Created | 1.4 |
+| `codegen-orchestrator` | Governs the workflow | Created | 1.5 |
 | `design-analyzer` | Stage 1 (optional): Miro or images to design summary | Created | 1.1 |
 | `figma-design-analyzer` | Stage 1 (optional): Figma design to design summary | Created, tested on one live frame | 1.1 |
 | `ticket-writer` | Stage 2: requirements to ticket | Created | 1.3.1 |
@@ -43,17 +43,19 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 - Asks for every ticket whether a design exists (a Miro board, images, or none). If the user says none, the design stage is marked `skipped` with a reason and the workflow goes straight to the ticket stage. An optional stage is never skipped without asking and never made mandatory.
 - Picks the stage 1 skill by design source: Figma goes to `figma-design-analyzer`; Miro, images or a pasted description go to `design-analyzer`. It asks where the design lives for every ticket.
 - Passes the approved design summary to `ticket-writer` unchanged.
-- Asks once, at the start, whether to connect to Jira or deliver manually. The user can switch at any time.
+- Runs a connector setup once at the start (see below), then asks whether to connect to Jira or deliver manually. The user can switch at any time.
+
+**Connector setup.** Before anything else the orchestrator asks which delivery mode (Jira or manual) and which design tools (Miro, Figma, both, or none) the user wants, and checks only the connectors those answers need. A registry table in `SKILL.md` lists each connector, the skill that uses it, what it is needed for, and the fallback without it (Jira: manual copy; Miro: exported images, PDF, screenshots or text; Figma: exported images, PDF or text). The check is read-only. The orchestrator shows a table of connected and missing connectors and guides the user to connect any missing one: in Claude it searches the connector directory and shows the connect option, and the user signs in themselves; on other platforms it says which integration to add. It never installs anything, never asks for credentials, never blocks the workflow on a connector, and re-checks when the user returns (a new connector may need a new chat to appear). If a design from an unchecked tool turns up later, it checks that connector then. The result is stored in the `Connectors` line of the state block. To support a new connector, add a row to the registry.
 
 **Delivery options.**
-- **Jira mode.** The orchestrator first checks that a Jira-capable tool is available (in Claude, the Atlassian connector) and says so plainly if not. It then looks up the site, project, issue types and board in Jira with read-only calls and lets the user pick, instead of asking for typed values; if a lookup fails or returns nothing, it asks the user for the value directly. The issue type defaults to Story, and labels, components, epic or assignee are asked about only if wanted. It then runs the board check described below. After each ticket is approved it shows a preview, waits for explicit approval, creates the issue, records the key, and replaces `TBD` in the AI spec's `ticket.id` with the real key. Part 1 goes in the description; Part 2 goes in a code block under an "AI spec" heading by default, or as a `.yaml` attachment if the tool supports it.
+- **Jira mode.** The connector setup has already checked that a Jira-capable tool is available (in Claude, the Atlassian connector); without it the workflow continues in manual mode. The orchestrator looks up the site, project, issue types and board in Jira with read-only calls and lets the user pick, instead of asking for typed values; if a lookup fails or returns nothing, it asks the user for the value directly. The issue type defaults to Story, and labels, components, epic or assignee are asked about only if wanted. It then runs the board check described below. After each ticket is approved it shows a preview, waits for explicit approval, creates the issue, records the key, and replaces `TBD` in the AI spec's `ticket.id` with the real key. Part 1 goes in the description; Part 2 goes in a code block under an "AI spec" heading by default, or as a `.yaml` attachment if the tool supports it.
 - **Board check (Jira mode, read-only).** The orchestrator lists the project's boards and asks which one to use (or confirms it if there is only one). It then compares the board's columns and the project workflow against the required statuses: To Do, In Progress, In Test, Done. Names are matched case-insensitively, ignoring spaces, hyphens and slashes, with no guessing. It reports a table of found and missing statuses and, for any gap, offers three options: the user fixes it in Jira and the check is re-run, the user maps an existing status to the missing one, or the user explicitly accepts the gap. No tickets are created until the user chooses. The required-status table lives in the orchestrator's `SKILL.md` and can be edited.
 - **Manual mode.** The orchestrator presents Part 1 and Part 2 in separate copy-ready blocks and optionally asks the user to paste back the Jira key once the issue exists.
 - **Safeguards.** No Jira issue is created or changed without approval of the exact content. The skill never asks for or stores credentials; access comes only from a connector the user has set up.
 
 **Files.**
-- `SKILL.md`: instructions and stage registry.
-- `references/workflow-state-template.md`: the state block format with Jira-mode and manual-mode examples.
+- `SKILL.md`: instructions, connector registry and stage registry.
+- `references/workflow-state-template.md`: the state block format (including the `Connectors` line) with Jira-mode and manual-mode examples.
 
 **How to extend.** Create the new stage skill, add a row to the stage registry in `SKILL.md` (skill name, input, output, checkpoint), and add the stage to the state template and to the table above.
 
@@ -171,6 +173,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 | 2026-12-03 | `codegen-orchestrator` 1.1: added one-time delivery setup (Jira connection or manual copy), a read-only Jira board and status check (To Do, In Progress, In Test, Done), and a delivery step after each approved ticket; state template gains delivery mode, Jira key, board and board check result |
 | 2026-12-03 | Added `MIGRATION.md` to record changes between skill versions, with compatibility and upgrade steps |
 | 2026-12-03 | `codegen-orchestrator` 1.2: Jira delivery setup now looks up sites, projects, issue types and boards from Jira and lets the user pick, with a fallback to typed values |
+| 2026-12-05 | `codegen-orchestrator` 1.5: one-time connector setup (Jira, Miro, Figma) with a connector registry, a read-only availability check, guided connecting and fallbacks; `Connectors` line in the state block; README gains a Requirements section |
 | 2026-12-04 | `ticket-writer` 1.3.1: wording fixes in the description and Step 1 (new Part 1 order, both design skills named) |
 | 2026-12-04 | `figma-design-analyzer` 1.1: changes from the first live test (tool order, node IDs, generated-code handling, empty results, flows listed as a gap). Docs: real commit hashes filled into `MIGRATION.md`, compatibility table gains a `figma-design-analyzer` column, versioning rules say a pushed version is never edited |
 | 2026-12-04 | `ticket-writer` 1.3: the Scenarios section moves to the end of Part 1 (after Open questions, before Part 2); template and example updated |

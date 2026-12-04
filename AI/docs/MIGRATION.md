@@ -18,7 +18,8 @@ Every change to a skill must update this file and the version table and change l
 
 | Orchestrator | ticket-writer | design-analyzer | figma-design-analyzer | Notes |
 |--------------|---------------|-----------------|-----------------------|-------|
-| 1.4 | 1.3.1 | 1.1 | 1.1 | Current. |
+| 1.5 | 1.3.1 | 1.1 | 1.1 | Current. |
+| 1.4 | 1.3.1 | 1.1 | 1.1 | Superseded by orchestrator 1.5. |
 | 1.4 | 1.3 | 1.1 | 1.1 | Superseded by ticket-writer 1.3.1. |
 | 1.4 | 1.3 | 1.1 | 1.0 | Superseded by figma-design-analyzer 1.1. |
 | 1.4 | 1.2 | 1.1 | 1.0 | Superseded by ticket-writer 1.3. |
@@ -39,6 +40,28 @@ Every change to a skill must update this file and the version table and change l
 ---
 
 ## codegen-orchestrator
+
+### 1.5 (from 1.4)
+
+Commit: the next commit after `8a300a6` (to be filled in). Date: 2026-12-05.
+
+**Added**
+- A one-time connector setup at the start of every workflow, before the delivery setup. The orchestrator asks which delivery mode (Jira or manual) and which design tools (Miro, Figma, both, or none) are wanted, and checks only the connectors those answers need.
+- A connector registry table in `SKILL.md`: for each connector, the skill that uses it, what it is needed for, and the fallback without it. Add a row to support a new connector.
+- A read-only availability check, a table of connected and missing connectors, and guidance to connect any missing one (in Claude, the connect option from the connector directory; the user signs in). A missing connector is never mandatory: the user connects it and has it re-checked, or continues with the fallback.
+- A late check: if a design from an unchecked tool turns up later in the run, that connector is checked then.
+- A `Connectors` line in the workflow state block, with examples.
+- Two entries in "What to avoid": claiming any connection without checking, and making a connector mandatory or asking for credentials to connect it.
+- A "Requirements" section in the README listing the connectors and what happens without them.
+
+**Changed**
+- The Jira delivery setup no longer repeats the connector check. It relies on the result of the connector setup and falls back to manual mode if no Jira tool was found.
+- The skill description mentions the connector check.
+
+**Breaking:** No. Workflow state blocks from 1.4 lack the `Connectors` line; add it or let the orchestrator ask at the next checkpoint.
+
+**Action required**
+- Replace the orchestrator with the new version. No change is needed in the stage skills.
 
 ### 1.4 (from 1.3)
 

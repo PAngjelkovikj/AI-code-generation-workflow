@@ -10,6 +10,7 @@ Delivery mode values: `jira` or `manual`.
 WORKFLOW STATE
 Project: <short project name>
 Started: <date>
+Connectors: <one entry per connector that applies, as "name: connected" or "name: missing, using fallback (<fallback>)", or "none needed">
 Delivery mode: <jira | manual>
 Jira target: <site, project key, board, issue type, AI spec placement - or "n/a" in manual mode>
 Board check: <passed | gaps accepted (list) | mapped (list) | not run - or "n/a" in manual mode>
@@ -36,6 +37,7 @@ Next action: <what happens next and who needs to act>
 WORKFLOW STATE
 Project: Password reset feature
 Started: 2026-12-03
+Connectors: Jira: connected; Miro: connected
 Delivery mode: jira
 Jira target: Project PWD, board "PWD board", issue type Story, AI spec in description code block
 Board check: passed (To Do, In Progress, In Test, Done all present and on the board)
@@ -59,6 +61,7 @@ Next action: User to answer the open question and approve or request changes to 
 WORKFLOW STATE
 Project: Password reset service
 Started: 2026-12-03
+Connectors: Jira: missing, using fallback (manual copy); design tools: none needed
 Delivery mode: manual
 Jira target: n/a
 Board check: n/a

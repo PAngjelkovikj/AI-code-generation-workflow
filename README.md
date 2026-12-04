@@ -20,6 +20,18 @@ AI/
 Code/                       reserved for the code the workflow generates
 ```
 
+## Requirements
+
+The skills run without any connector, but these make the workflow smoother. The orchestrator checks for them once at the start of a run and guides you to connect any that are missing. You sign in yourself; the skills never ask for passwords or tokens.
+
+| Connector | Used for | Without it |
+|-----------|----------|------------|
+| Jira (in Claude, Atlassian) | Creating tickets, checking the board and its statuses | You copy each ticket into Jira by hand |
+| Miro | Reading a Miro design (`design-analyzer`) | You give exported images, a PDF, screenshots, or text |
+| Figma | Reading a Figma design (`figma-design-analyzer`) | You give exported images, a PDF, or text |
+
+Only the connectors for the tools you use are needed. A design is optional for each ticket.
+
 ## Building the packages
 
 ```

@@ -1,6 +1,6 @@
 ---
 name: codegen-orchestrator
-description: Runs the end-to-end AI code generation workflow. Use when the user wants to go from technical requirements or designs to a Jira-ready ticket and, in later stages, to generated code and documentation. Runs an optional design analysis stage when a design (a Miro board or a Figma file) exists and skips it when not. Sets up ticket delivery (Jira connection with a board and status check, or manual copy), coordinates the stage skills in order, tracks workflow state, and enforces manual confirmation checkpoints.
+description: Runs the end-to-end AI code generation workflow. Use when the user wants to go from technical requirements or designs to a Jira-ready ticket and, in later stages, to generated code and documentation. Runs an optional design analysis stage when a design (a Miro board or a Figma file) exists and skips it when not. Checks at the start that the connectors it needs (Jira, Miro, Figma) are available and guides the user to connect any that are missing. Sets up ticket delivery (Jira connection with a board and status check, or manual copy), coordinates the stage skills in order, tracks workflow state, and enforces manual confirmation checkpoints.
 ---
 
 # Codegen Orchestrator
@@ -29,14 +29,35 @@ You govern a multi-stage workflow that turns technical requirements and designs 
 
 Later stages (for example code generation, tests, documentation) are not yet defined. When one is added, append a row to this table and follow the same pattern: named skill, optional or not, defined input, defined output, checkpoint.
 
+## Connector setup (once, at the start)
+
+Run this before anything else. It makes sure the tools the workflow needs are available, so the user does not find out one missing connection at a time in the middle of a run.
+
+**Connector registry.** Edit this table when a skill needs a new connector.
+
+| Connector | Used by | Needed for | Without it |
+|-----------|---------|------------|------------|
+| Jira (in Claude, the Atlassian connector) | this orchestrator: delivery setup, board check, ticket creation | Jira delivery mode | Manual mode: the user copies each ticket into Jira |
+| Miro | `design-analyzer` | Reading a Miro board | The user gives exported images, a PDF, screenshots, or a text description |
+| Figma | `figma-design-analyzer` | Reading a Figma file | The user gives exported images, a PDF, or a text description |
+
+**Steps.**
+1. **Ask what applies.** Ask two short questions together: do you want finished tickets created in Jira, or copied manually; and which design tools do you use (Miro, Figma, both, or none). Check only the connectors those answers need. Do not check or ask about the others.
+2. **Check.** For each connector that applies, check whether a matching tool is available in this platform before saying anything about it. Use only read-only checks (for example, listing accessible sites or a user lookup). Never pretend a connection exists.
+3. **Report.** Show a table with one row per connector that applies: connected or missing, and what happens without it (from the registry).
+4. **Guide, do not install.** For each missing connector, tell the user how to connect it. In Claude, search the connector directory and show the connect option; the user completes the sign-in. On other platforms, say in plain words which integration to add. A newly connected tool may take a moment to appear or need a new chat; say so and re-check when the user returns. Never ask for or accept passwords, tokens, or keys (core rule 7).
+5. **Let the user choose.** For each missing connector, the user either connects it and has it re-checked, or continues with the fallback in the registry. Both are fine. Never block the workflow on a connector, and never make one mandatory.
+6. **Record.** Save the result in the workflow state block (the `Connectors` line).
+
+**Late needs.** If the user later brings a design from a tool that was not checked (for example a Figma link when only Miro was listed), run steps 2 to 5 for that connector at that moment.
+
 ## Delivery setup (once, at the start)
 
-Before the first stage, ask the user how finished tickets should be delivered. Ask this once per workflow, not per ticket.
+After the connector setup, ask the user how finished tickets should be delivered, if the connector setup did not already settle it. Ask this once per workflow, not per ticket.
 
 **Option 1: Connect to Jira.** Tickets are created in Jira after the user approves them.
-- Check whether a Jira-capable tool is available in this platform (in Claude, the Atlassian connector; in other AIs, an equivalent integration). Check for it before claiming anything.
-- If none is available, say so plainly. Offer two choices: the user connects one and returns, or the workflow continues in manual mode. Never pretend to be connected.
-- If one is available, look up the options in Jira with read-only calls and let the user pick, instead of asking them to type values from memory:
+- The connector setup above has already checked for a Jira-capable tool. Do not claim a connection that the setup did not confirm. If setup found none and the user chose to continue, use manual mode.
+- If one was found, look up the options in Jira with read-only calls and let the user pick, instead of asking them to type values from memory:
   - Jira site: list the accessible sites. Ask only if there is more than one.
   - Project: list the projects the user can create issues in. If there is one, ask the user to confirm it; if several, ask which.
   - Board: chosen during the board check below.
@@ -80,7 +101,7 @@ The check is read-only. Never change a board, workflow, or status.
 
 ## How to run the workflow
 
-1. **Start.** Run the delivery setup above. Then ask the user for the source material (requirements, links, pasted text). Ask whether there is a design for this work and where it lives (a Miro board link, a Figma link, exported images, or none). Ask this for every ticket, because some work, such as a backend service, has no design. Create the workflow state block with every registered stage marked `pending`.
+1. **Start.** Run the connector setup, then the delivery setup above. Then ask the user for the source material (requirements, links, pasted text). Ask whether there is a design for this work and where it lives (a Miro board link, a Figma link, exported images, or none). Ask this for every ticket, because some work, such as a backend service, has no design. Create the workflow state block with every registered stage marked `pending`.
 2. **Run a stage.** Mark it `in progress`. Invoke the stage skill by name (for stage 1, the one that matches the design source). If your platform cannot load skills by name, open that skill's `SKILL.md` and follow it as written. If the stage is optional and the user said it does not apply (for example, there is no design), mark it `skipped`, note the reason in the state block, and go to the next stage.
 3. **Run the checkpoint.** When the stage finishes, present:
    - The stage output.
@@ -120,7 +141,8 @@ The check is read-only. Never change a board, workflow, or status.
 - Silently changing scope between stages.
 - Producing code or documentation before a stage for it exists and the earlier stages are approved.
 - Creating, editing, or deleting anything in Jira without explicit approval.
-- Claiming a Jira connection exists without checking.
+- Claiming any connection (Jira, Miro, Figma) exists without checking.
+- Making a connector mandatory, blocking the workflow on a missing one, or asking for credentials to "help" connect it.
 - Creating tickets before the board check passes or the user chooses how to handle a gap.
 - Changing a Jira board, workflow, or status. The check only reads.
 - Making the design stage mandatory, or skipping it without asking the user.
