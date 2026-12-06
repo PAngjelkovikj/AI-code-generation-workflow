@@ -31,6 +31,7 @@ How to read the tables: **Practice** is the idea, **In the skill** says how it s
 | Portable format | Plain markdown and YAML, no tool-specific syntax in the skills; one ZIP per skill whose folder name equals its `name` | The same skills run in Claude, Claude Code and other assistants | Agent Skills format (docs) |
 | Versioned and documented | Semantic versions per skill, a migration file with upgrade steps, a compatibility table, a change log; a pushed version is never edited | Users can upgrade safely and the history is reproducible | Semantic Versioning (general) |
 | One responsibility per skill | One skill per stage, and for stage 1 one per design source | Each skill stays small, testable and replaceable; users install only what they need | general (single responsibility) |
+| Separate pull requests for the workflow and its output | Changes to the workflow itself (everything under `AI/`, plus `.github/` and the docs) and changes to the generated code (`Code/`) never share a branch or a pull request. Workflow changes use `feature/SCRUM-0-<explanation-of-changes-with-hyphens>`; generated code uses `feature/<Jira key>-<ticket-title>`. The automatic check passes in seconds, without lint or build, on a branch that changes nothing under `Code/` | The tool and its output are reviewed, versioned and reverted separately, and a reviewer never has to separate a skill change from a generated component. The branch name shows at a glance which kind of change it is | single-purpose pull requests, branch naming conventions (general) |
 
 ---
 
