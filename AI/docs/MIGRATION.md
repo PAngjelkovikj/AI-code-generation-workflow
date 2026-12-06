@@ -45,7 +45,7 @@ Every change to a skill must update this file and the version table and change l
 
 ### 1.6.1 (from 1.6)
 
-Commit: filled in by the next commit. Date: 2026-12-06.
+Commit: `3848490`. Date: 2026-12-06.
 
 **Changed**
 - Wording and examples in `SKILL.md` and the state template follow the new branch name `feature/<Jira key>-<title-slug>` (for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`). The orchestrator does not create branches; it asks for the Jira key when the ticket has none and records the branch the code-generator uses.
@@ -261,7 +261,7 @@ Initial release. Turns requirements and designs into a Jira-ready ticket with a 
 
 ### 1.1 (from 1.0)
 
-Commit: filled in by the next commit. Date: 2026-12-06.
+Commit: `3848490`. Date: 2026-12-06.
 
 **Changed**
 - The ticket branch is named `feature/<Jira key>-<title-slug>` instead of `feature/<Jira key>`. The key keeps its Jira spelling. The slug is the ticket title (`ticket.title`) in lowercase, using Latin letters and digits only (accents removed), with every run of other characters replaced by a single hyphen and none at the start or end. Example: `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`. If the title is not in Latin script, the skill asks for a short English title.
