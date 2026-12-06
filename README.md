@@ -41,6 +41,10 @@ Only the connectors for the tools you use are needed. A design is optional for e
 
 The code generation stage (optional) needs an existing project in a GitHub repository. All generated code goes on a branch named `feature/<Jira key>-<title-slug>` (for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`), never on `main`. The project's own checks (`npm run lint` and `npm run build`) run automatically on GitHub for every `feature/**` branch through `.github/workflows/code-checks.yml`, so Node.js is not needed on your computer. If you prefer to run them locally, the AI gives you the exact commands and fixes what you report back. See Part 3 of [`AI/docs/INSTALLATION.md`](AI/docs/INSTALLATION.md).
 
+## Branches and pull requests
+
+Changes to the workflow itself (`AI/`, `.github/`, the docs) and changes to the generated code (`Code/`) go in separate pull requests, never together. Workflow changes use a branch named `feature/SCRUM-0-<explanation-of-changes-with-hyphens>` (for example `feature/SCRUM-0-skip-code-checks-for-ai-only-changes`). Generated code uses `feature/<Jira key>-<ticket-title>`. Nothing is committed or pushed without the owner's approval, and `main` is only changed through a pull request.
+
 ## Building the packages
 
 ```
