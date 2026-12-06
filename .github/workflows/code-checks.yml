@@ -12,10 +12,14 @@
 
 name: Code checks
 
-# There is deliberately no path filter. The check is meant to be a required
-# status check on main, and a required check that is skipped (for example on a
-# branch that only changes documentation) would leave the pull request waiting
-# for a result that never arrives.
+# There is deliberately no path filter on the trigger. The check is a required
+# status check on main, and a workflow that does not start (for example on a
+# branch that only changes files under AI/) would leave the pull request waiting
+# for a result that never arrives. Instead the job always starts and always
+# reports. A first step looks at what the branch changed compared with main:
+# when nothing under Code/ changed, the install, lint and build steps are
+# skipped and the job finishes green in a few seconds. A manual run
+# (workflow_dispatch) always runs the checks.
 on:
   push:
     branches:
@@ -41,10 +45,26 @@ jobs:
       run:
         working-directory: Code/thesis-poc
     steps:
-      - name: Check out the branch
+      - name: Check out the branch (with history, to compare with main)
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Find out whether Code/ changed
+        id: changes
+        working-directory: .
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "code_changed=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only origin/main...HEAD | grep -q '^Code/'; then
+            echo "code_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code_changed=false" >> "$GITHUB_OUTPUT"
+            echo "No changes under Code/ compared with main. Lint and build are skipped." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Set up Node.js
+        if: steps.changes.outputs.code_changed == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -52,10 +72,13 @@ jobs:
           cache-dependency-path: Code/thesis-poc/package-lock.json
 
       - name: Install dependencies
+        if: steps.changes.outputs.code_changed == 'true'
         run: npm ci
 
       - name: Lint
+        if: steps.changes.outputs.code_changed == 'true'
         run: npm run lint
 
       - name: Build
+        if: steps.changes.outputs.code_changed == 'true'
         run: npm run build
