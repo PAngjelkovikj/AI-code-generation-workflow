@@ -262,7 +262,7 @@ Initial release. Turns requirements and designs into a Jira-ready ticket with a 
 
 ### 1.2 (from 1.1)
 
-Commit: filled in by the next commit. Date: 2026-12-06.
+Commit: `75486b8`. Date: 2026-12-06.
 
 **Added**
 - Every UI component the skill creates is registered in the project's Component Catalog: one entry is added to the registry file `src/components/ComponentCatalog/catalogEntries.tsx`, with the component's sample data. The component then appears on the catalog page at `/component-catalog`.
