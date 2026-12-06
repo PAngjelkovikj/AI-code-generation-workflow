@@ -26,6 +26,15 @@ Stage 2 - Requirements to ticket (ticket-writer): <status>
   Jira key: <key and link, "pending", or "n/a">
   Open questions: <list, or "none">
 
+Stage 3 - Code generation (code-generator, optional): <status>
+  Project: <folder or repository, or "not set">
+  Branch: <feature/<Jira key>, or "not set">
+  Plan: <approved | pending>
+  Approved output: <files created or changed, or "none yet">
+  Checks: <lint and build: passed | failed | not run here (waiting for CI or for the user) | passed or failed (CI) | reported by the user | accepted unchecked>
+  Skipped because: <reason, only if skipped, for example "ticket only">
+  Open questions: <list, or "none">
+
 (Add one block per registered stage.)
 
 Next action: <what happens next and who needs to act>
@@ -52,7 +61,29 @@ Stage 2 - Requirements to ticket (ticket-writer): awaiting approval
   Jira key: pending
   Open questions: Should reset links expire after 15 or 60 minutes?
 
+Stage 3 - Code generation (code-generator, optional): pending
+  Project: not set
+  Branch: not set
+  Plan: pending
+  Approved output: none yet
+  Checks: n/a
+  Open questions: none
+
 Next action: User to answer the open question and approve or request changes to the ticket draft.
+```
+
+## Example (stage 3 waiting for the user to run the checks)
+
+```
+Stage 3 - Code generation (code-generator, optional): awaiting approval
+  Project: Code/thesis-poc (Next.js, TypeScript, CSS Modules)
+  Branch: feature/PWD-12 (pushed with the user's approval)
+  Plan: approved
+  Approved output: none yet (5 files written, not yet approved)
+  Checks: not run here (waiting for the GitHub Actions run on the branch)
+  Open questions: none
+
+Next action: User checks the GitHub Actions run for feature/PWD-12 and says it is green or pastes the failing log.
 ```
 
 ## Example (manual mode, no design)
@@ -75,6 +106,12 @@ Stage 1 - Design analysis (design-analyzer, optional): skipped
 Stage 2 - Requirements to ticket (ticket-writer): approved
   Approved output: Add a password reset endpoint
   Jira key: pending (user will paste it back after creating the issue)
+  Open questions: none
+
+Stage 3 - Code generation (code-generator, optional): skipped
+  Project: n/a
+  Branch: n/a
+  Skipped because: ticket only
   Open questions: none
 
 Next action: User copies the two ticket blocks into Jira and optionally shares the issue key.

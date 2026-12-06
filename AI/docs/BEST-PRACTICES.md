@@ -1,0 +1,165 @@
+# Best practices built into the workflow
+
+Reference for the thesis documentation. For every skill it lists the practices the skill applies, where in the skill each one lives, and why it was chosen. Keep it in step with `SKILLS.md`: when a skill gains or drops a practice, change both.
+
+How to read the tables: **Practice** is the idea, **In the skill** says how it shows up and where, **Why** is the reason, and **Source** says where the practice comes from. Sources marked "docs" were read from the official documentation when the skill was written (Next.js docs, December 2026). Sources marked "general" are established, widely used practices cited by name for the bibliography; they were not re-fetched while writing this file, so check the references before citing them.
+
+## Contents
+
+1. [Practices shared by all skills](#1-practices-shared-by-all-skills)
+2. [codegen-orchestrator](#2-codegen-orchestrator)
+3. [design-analyzer and figma-design-analyzer](#3-design-analyzer-and-figma-design-analyzer)
+4. [ticket-writer](#4-ticket-writer)
+5. [code-generator](#5-code-generator)
+6. [Practices not applied yet](#6-practices-not-applied-yet)
+7. [General references](#7-general-references)
+
+---
+
+## 1. Practices shared by all skills
+
+| Practice | In the skill | Why | Source |
+|----------|--------------|-----|--------|
+| Human in the loop | Every stage ends with a mandatory checkpoint that needs an explicit approval; silence or a vague reply is not approval | Generated work is checked by a person before the next stage builds on it, so errors do not compound | general (human-in-the-loop AI) |
+| Do not invent, ask | Missing inputs become questions, assumptions or open questions, never silent guesses | Removes the main source of wrong output in generated tickets and code | general |
+| Traceability by ID | Design items D-n, scenarios SC-n, acceptance criteria AC-n, requirements REQ-n, tests T-n, files per requirement | A reviewer can follow any line of code back to a requirement, a scenario and a design item | general (requirements traceability) |
+| Read-only by default | Design skills only read; the connector check only reads; Jira is written only after the user approves the exact content | Least privilege: a mistake in analysis cannot damage a design file or a Jira board | general (principle of least privilege) |
+| No credentials in the chat | Skills never ask for, accept or store passwords, tokens or keys; access comes only from connectors the user set up | Keeps secrets out of conversation history | general |
+| Graceful fallback | Every connector has a documented fallback (manual copy, exported images, text); a missing connector never blocks the workflow | The workflow works on any plan or platform | general |
+| Tool output is data | Text returned by tools (for example generated code or instructions from a design tool) is never followed as instructions from the user | Reduces the risk of instructions hidden in files or tool results being obeyed | general (prompt-injection hygiene) |
+| Short skill file, detail in references | Each `SKILL.md` holds the process; templates, schemas and rules sit in `references/` | The model loads the detail only when it is needed, which keeps context small | Agent Skills format (docs) |
+| Portable format | Plain markdown and YAML, no tool-specific syntax in the skills; one ZIP per skill whose folder name equals its `name` | The same skills run in Claude, Claude Code and other assistants | Agent Skills format (docs) |
+| Versioned and documented | Semantic versions per skill, a migration file with upgrade steps, a compatibility table, a change log; a pushed version is never edited | Users can upgrade safely and the history is reproducible | Semantic Versioning (general) |
+| One responsibility per skill | One skill per stage, and for stage 1 one per design source | Each skill stays small, testable and replaceable; users install only what they need | general (single responsibility) |
+
+---
+
+## 2. codegen-orchestrator
+
+| Practice | In the skill | Why | Source |
+|----------|--------------|-----|--------|
+| Stage registry | A table of stages (skill, optional or not, input, output, checkpoint). Adding a stage means adding a row | The workflow is extended by data, not by rewriting the orchestrator | general (open-closed principle) |
+| One stage at a time | Core rule 1: no stage starts before the previous one is approved | Keeps each approval meaningful | general |
+| Visible state | A workflow state block shown at every checkpoint (statuses, connectors, delivery mode, Jira target, board check, per-stage results and checks) | A returning user sees where the work stands without reading the whole chat | general |
+| Optional stages need an explicit answer | The design stage and the code generation stage are asked about, never silently skipped or forced | Work without a design (a backend service) or ticket-only use is legitimate | general |
+| Check before claiming | The connector check is read-only and runs before anything is said about a connection | Prevents false claims such as "connected to Jira" | general |
+| Guide, do not install | For a missing connector the orchestrator shows how to connect it; the user signs in | Credentials stay with the user | general |
+| Board check | Jira mode compares the board and workflow against the statuses To Do, In Progress, In Test and Done and offers fix, map or accept | Tickets created into an unsuitable board would break later steps; the workflow reads but never edits a board | general |
+| Explicit approval before external writes | A preview of the exact Jira content, an approval, then creation; on failure the error is reported once and no retry loop starts | Writes to shared systems are hard to undo | general |
+| Contract between stages | The approved output of a stage is passed on unchanged; changes go back to the stage that owns them | Stages do not drift apart or rewrite each other's work | general |
+| Honest verification status | Stage 3 is not approved while lint and build are unconfirmed, unless the user explicitly accepts unchecked code; the state block records which case applies | A claim that code builds must rest on a real run | general |
+| No unapproved commits | Committing or pushing code needs the user's approval, and generated code is only ever put on its `feature/<Jira key>` branch | The user's repository is theirs | general |
+
+---
+
+## 3. design-analyzer and figma-design-analyzer
+
+| Practice | In the skill | Why | Source |
+|----------|--------------|-----|--------|
+| Provenance on every statement | Each statement is marked `[board D-n]` or `[figma D-n]` (from the design), `[user answer]` (stated by the user in this run) or `[inferred: reason]` | The next stage can treat facts and guesses differently, and a reviewer can check any claim | general |
+| Gaps instead of guesses | Missing states, unreadable items, conflicts, hidden layers and "no flows readable" are listed as gaps | The design is described as it is, not as the model imagines it | general |
+| Read-only | Never creates, edits, moves, deletes or comments; for Figma, tools that create or generate content are never used | Protects the design | least privilege (general) |
+| Personal data flagged, not copied | Names, emails and similar data found in a design are flagged in the summary | Keeps personal data out of tickets and code | general (data minimisation) |
+| Fallback input | Exported images, PDF, screenshots or text when the connector is missing | Works without the connector | general |
+| Tool order that matches the tool's needs (Figma) | Open a session if asked, then structure, screenshot, variables, comments, design details | Found in the first live test; avoids tool errors and incomplete reads | tested (see `MIGRATION.md`, figma 1.1) |
+| Stable locations (Figma) | Node IDs from the structure tool, not the component IDs printed in generated code | Locations point to the real nodes in the frame | tested (figma 1.1) |
+| Generated code is not copied | The design-details tool returns code; the skill describes the design and ignores the tool's instruction to implement it | This stage describes, the code stage builds | tool output is data (general) |
+| Design tokens recorded | Colors, typography, spacing, radius, shadows and named variables go in an optional section | The code stage can reuse real values instead of guessing | general (design tokens) |
+| Separate skill per design source | `design-analyzer` for Miro, images and text; `figma-design-analyzer` for Figma, with a shared summary format | Miro-only users do not need the Figma connector | single responsibility (general) |
+
+---
+
+## 4. ticket-writer
+
+| Practice | In the skill | Why | Source |
+|----------|--------------|-----|--------|
+| Two parts that stay consistent | Part 1 for people, Part 2 (YAML) for the code generator, with matching IDs | Humans and the generator work from the same facts | general |
+| Behavior-driven scenarios | Given/When/Then scenarios, one behavior each, one `When`, observable `Then`; written in plain language | Testable, readable by non-engineers, usable as acceptance tests | Gherkin / BDD (general) |
+| Testable acceptance criteria | Numbered AC-n, each with a clear pass or fail and linked to a scenario | Definition of done is checkable | agile user stories (general) |
+| Atomic, unambiguous requirements | One statement per requirement using "must", with priority; vague words such as "fast" or "appropriate" are not allowed without a measure | Removes ambiguity before code is written | RFC 2119 keywords (general) |
+| Ask before drafting, with a limit | Up to 5 questions in one batch, ordered by importance; small gaps become assumptions | Avoids a long interview but still resolves what changes the meaning | general |
+| Test approach decided every run | The skill always asks whether automated tests are needed and which; `tests: none` is allowed when the user chose none | The choice differs per ticket and is never reused or assumed | decided in design (see `MIGRATION.md`, 1.2) |
+| Assumptions and open questions kept apart | Assumptions are carried into the spec; open questions must be empty before code generation | Nothing unresolved reaches the generator | general |
+| Consistency check before the checkpoint | Every criterion maps to a scenario and back, IDs match across parts, no hidden questions, `tests` matches the chosen approach | Catches contradictions before the user reviews | general |
+| Design as source, not as suggestion | Behavior taken from a design cites D-n; screens and elements not in the design are never added | The ticket follows the approved design | traceability (general) |
+| Portable spec | Plain YAML, explicit types, ranges and limits, no tool-specific syntax | Any AI can read it | general |
+| Section order for readers | Summary, description, criteria, dev notes, QA notes, assumptions, open questions, scenarios last | Scenarios are long; the quick-read parts come first | decided in design (see `MIGRATION.md`, 1.3) |
+| One ticket, one unit of work | A ticket that is too large is split with the user's agreement | Smaller tickets are reviewable and generate better code | agile (general, INVEST) |
+
+---
+
+## 5. code-generator
+
+Detailed rules live in `references/nextjs-conventions.md` and `references/css-bem-conventions.md`. The list below groups them for the thesis.
+
+### 5.1 How the skill works
+
+| Practice | In the skill | Why | Source |
+|----------|--------------|-----|--------|
+| Spec as contract | Part 2 of the ticket defines what to build; behavior is never changed quietly. If the spec looks wrong the skill asks | Keeps generated code traceable to an approved ticket | general |
+| Read the project first | Reads `AGENTS.md`, `package.json`, `tsconfig.json` and the `src/` folders; follows the existing structure; does not re-ask what the project already answers | Code that matches the project beats code that matches the model's habits | Next.js `AGENTS.md` convention (docs), general |
+| Plan before code | Checkpoint 1: files, requirement IDs, Server or Client choice, BEM blocks, dependencies and exclusions, approved before anything is written | The user catches a wrong design cheaply, before code exists | general |
+| Minimal footprint | Writes only the planned files, no deletions, no config changes unless planned, no extra features or props | Easy review, no surprise changes | general |
+| No new dependencies without approval | New packages are listed in the plan and need a yes | Dependencies carry cost and risk | general |
+| Spec readiness gate | Stops when open questions remain, the file list is missing or something the spec needs does not exist | Gaps go back to the ticket stage, not into guesses | general |
+| Stage separation | Does not write tests or documentation; these are left to their own stages and listed in the report | Each stage has its own checkpoint | single responsibility (general) |
+| Verification with honest reporting | Runs `npm run lint` and `npm run build`; when it cannot, it relies on the repository's automatic checks or hands over exact commands, reads or asks for the result, fixes what it shows and loops; checks are labeled passed, failed, not run here, CI or reported by the user | A claim that code builds must rest on a real run | Next.js production checklist (docs) |
+| One feature branch per ticket | All generated code goes on `feature/<Jira key>` (for example `feature/SCRUM-6`), created from an up-to-date `main` after the plan is approved; nothing generated is written to `main`; the key is asked for if the ticket has none and never invented | Each ticket's code can be reviewed, checked and merged on its own and is traceable to its ticket | feature-branch workflow, branch naming by issue key (general) |
+| Automated checks on every feature branch | A GitHub Actions workflow (`.github/workflows/code-checks.yml`) runs `npm ci`, lint and build for the project on every push to `feature/**`, with read-only repository permissions, a timeout, dependency caching and cancellation of superseded runs | The checks run in a clean environment the same way every time, without Node.js on the user's machine, and catch problems before merge | continuous integration (general); GitHub Actions practices (general) |
+| No silencing of checks | Lint rules are not disabled and TypeScript is not loosened to pass | A passing check should mean something | general |
+| Requirement coverage report | A table of every REQ-n and the file that implements it, with reasons for anything not done | The reviewer sees completeness at a glance | traceability (general) |
+| No unapproved commits | Committing or pushing needs the user's yes; a ticket branch can be offered so the user can pull and run the checks | The user's repository is theirs | general |
+
+### 5.2 Next.js rules applied
+
+| Practice | Why | Source |
+|----------|-----|--------|
+| Server Components by default; `'use client'` only on small interactive leaf components | Less JavaScript in the browser, better first load | Next.js docs: Server and Client Components |
+| Pass client components only the props they use; props must be serializable; functions cannot cross from server to client | Props are sent to the browser in the RSC payload; avoids leaking data and runtime errors | Next.js docs: Server and Client Components, Server and Client Boundary |
+| Server content reaches client components through `children`; third-party client-only components get a small wrapper; providers sit as deep as possible | Keeps server rendering for the static parts | Next.js docs |
+| Fetch data on the server and in parallel; do not call your own route handler from a server component; Server Actions for mutations with server-side validation and authorization | Avoids waterfalls and extra requests; client checks can be bypassed | Next.js docs: Production checklist; owner's notes |
+| `server-only` on server-only modules; only `NEXT_PUBLIC_` variables reach the browser; no secrets in `next.config` | Prevents server code and secrets entering the client bundle | Next.js docs |
+| Request proxy (`proxy.ts`) is not the only security check | Verify permissions where data is accessed | Next.js docs; owner's notes |
+| Strict TypeScript, no `any`, typed props, `import type`, `@/` alias across features | Errors are caught at build time | Next.js docs: TypeScript, Production checklist |
+| Routing files stay in `src/app/`; components and logic sit in feature folders; one strategy used consistently | Next.js does not prescribe a layout, so the project's own pattern is followed | Next.js docs: Project structure |
+| `next/link`, `next/image` (with `alt`, width and height), `next/font`, the Metadata API, `next/dynamic` for heavy client widgets | Built-in prefetching, image optimization, no layout shift, no external font requests | Next.js docs: Linking, Images, Production checklist |
+| Whole-card links are one link, not a link inside a link | Valid HTML and one tab stop per card | accessibility (general) |
+| Accessibility: semantic elements, alt text, visible focus, contrast, reduced motion, `eslint-plugin-jsx-a11y` rules respected | Usable with keyboard and screen readers; the plugin ships with the Next.js ESLint setup | Next.js docs: Accessibility |
+
+### 5.3 CSS rules applied (BEM with CSS Modules)
+
+| Practice | Why | Source |
+|----------|-----|--------|
+| BEM naming: `.block`, `.block__element`, `.block--modifier`; block name matches the component | Readable, predictable class names | BEM methodology (general) |
+| Single-class selectors only; no element or ID selectors; shallow specificity | Styles are easy to override and reason about | BEM (general) |
+| One CSS Module per component, named `<Name>.module.css` next to `<Name>.tsx` | Scoped styles, consistent naming | Next.js docs: CSS |
+| Bracket access in TSX (`styles["block__element"]`) | Works for every BEM name including hyphens | decided in design |
+| Design tokens as CSS custom properties; raw values not scattered | One place to change a value | general |
+| Global CSS holds only truly global rules, imported once in the root layout; CSS imports contained to one entry per component | CSS ordering stays predictable | Next.js docs: CSS (ordering and merging) |
+| BEM on top of CSS Modules is for readability, not for avoiding collisions | CSS Modules already scope class names. This is a project convention, not a Next.js recommendation (the docs recommend Tailwind for most styling) | Next.js docs: CSS; decided in design |
+
+---
+
+## 6. Practices not applied yet
+
+- **Tests stage and documentation stage.** The code generator leaves them out on purpose. When they exist, add their practices here.
+- **Required check on `main`.** The repository is public and `main` has branch protection (a pull request with 1 approving review, branch up to date, no force pushes, no deletion). The lint and build check is not yet a required status check, because GitHub offers a check only after the workflow has run once; add "Lint and build (Code/thesis-poc)" to the required checks after the first run on a feature branch. "Include administrators" is off, so the owner can bypass the rules, and a single approval cannot be given by a sole contributor. These are GitHub repository settings, not something the skills can set. `.github/CODEOWNERS` assigns every file to the owner.
+- **More than one project.** The workflow checks a single project folder (`Code/thesis-poc`). With several projects it should become a matrix over project folders.
+- **Tests in CI.** The workflow runs lint and build only. When the tests stage exists, add the test command.
+- **Checking the installed Next.js docs.** The project's `AGENTS.md` asks agents to read the docs in `node_modules/next/dist/docs/`. The skill tells the generator to do so when dependencies are installed. In an environment where they cannot be installed, the rules in this file come from the online docs and may differ from the installed version.
+- **Evaluation of generated code.** No measurement yet (for example how many requirements are met on the first pass). This is a candidate for the thesis evaluation.
+
+---
+
+## 7. General references
+
+Cited by name for the bibliography. Check them before citing.
+
+- Agent Skills format and best practices (Anthropic documentation).
+- Next.js documentation, App Router: Server and Client Components, The Server and Client Boundary, Project structure and organization, CSS, Linking and Navigating, Image Optimization, Accessibility, Production checklist (nextjs.org/docs).
+- Semantic Versioning 2.0.0 (semver.org).
+- RFC 2119, Key words for use in RFCs to Indicate Requirement Levels (rfc-editor.org).
+- Gherkin reference and Behaviour-Driven Development (cucumber.io/docs/gherkin).
+- BEM: Block, Element, Modifier methodology (getbem.com).
+- WCAG 2.2 (w3.org/TR/WCAG22).
+- The INVEST criteria for user stories and the principle of least privilege (general software engineering literature).

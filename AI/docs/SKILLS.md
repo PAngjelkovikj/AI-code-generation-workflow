@@ -7,20 +7,21 @@ Living document for the thesis project "End-to-End AI Workflow for Automated Cod
 The workflow turns technical requirements and designs into generated code and documentation. Each stage is a skill. One orchestrator skill governs all stages, runs them in order, and stops at manual checkpoints where the AI confirms details with the user before moving on.
 
 ```
-User input -> [Orchestrator: connector setup, delivery setup] -> Stage 1: design-analyzer (Miro) or figma-design-analyzer (Figma), optional -> checkpoint -> Stage 2: ticket-writer -> checkpoint -> delivery (Jira or manual) -> (future stages) -> code and documentation
+User input -> [Orchestrator: connector setup, delivery setup] -> Stage 1: design-analyzer (Miro) or figma-design-analyzer (Figma), optional -> checkpoint -> Stage 2: ticket-writer -> checkpoint -> delivery (Jira or manual) -> Stage 3: code-generator, optional (plan checkpoint, then result checkpoint with lint and build) -> (future stages) -> tests and documentation
 ```
 
 ### Status
 
-Version-to-version changes, compatibility, and upgrade steps are recorded in `MIGRATION.md`.
+Version-to-version changes, compatibility, and upgrade steps are recorded in `MIGRATION.md`. The best practices each skill applies, with the reason and source for each, are in `BEST-PRACTICES.md`.
 
 | Skill | Role | Status | Version |
 |-------|------|--------|---------|
-| `codegen-orchestrator` | Governs the workflow | Created | 1.5 |
+| `codegen-orchestrator` | Governs the workflow | Created | 1.6 |
 | `design-analyzer` | Stage 1 (optional): Miro or images to design summary | Created | 1.1 |
 | `figma-design-analyzer` | Stage 1 (optional): Figma design to design summary | Created, tested on one live frame | 1.1 |
 | `ticket-writer` | Stage 2: requirements to ticket | Created | 1.3.1 |
-| (future stages) | Code generation, tests, documentation | Not yet defined | - |
+| `code-generator` | Stage 3 (optional): approved ticket to code in an existing project | Created, not yet run on a ticket | 1.0 |
+| (future stages) | Tests, documentation | Not yet defined | - |
 
 ---
 
@@ -44,6 +45,8 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 - Picks the stage 1 skill by design source: Figma goes to `figma-design-analyzer`; Miro, images or a pasted description go to `design-analyzer`. It asks where the design lives for every ticket.
 - Passes the approved design summary to `ticket-writer` unchanged.
 - Runs a connector setup once at the start (see below), then asks whether to connect to Jira or deliver manually. The user can switch at any time.
+- After the ticket is approved and delivered, asks whether to continue to code generation (stage 3, optional). If not, stage 3 is `skipped` with the reason "ticket only". If yes, it asks where the existing project is and does not start while the ticket has open questions. It passes the approved ticket (both parts, with the Jira key) and the design summary to `code-generator` unchanged.
+- Stage 3 is not approved while lint and build are unconfirmed, unless the user explicitly accepts unchecked code. The state block records which case applies. Generated code goes on a branch named `feature/<Jira key>` (for example `feature/SCRUM-6`), never on `main`, and is never committed or pushed without the user's approval.
 
 **Connector setup.** Before anything else the orchestrator asks which delivery mode (Jira or manual) and which design tools (Miro, Figma, both, or none) the user wants, and checks only the connectors those answers need. A registry table in `SKILL.md` lists each connector, the skill that uses it, what it is needed for, and the fallback without it (Jira: manual copy; Miro: exported images, PDF, screenshots or text; Figma: exported images, PDF or text). The check is read-only. The orchestrator shows a table of connected and missing connectors and guides the user to connect any missing one: in Claude it searches the connector directory and shows the connect option, and the user signs in themselves; on other platforms it says which integration to add. It never installs anything, never asks for credentials, never blocks the workflow on a connector, and re-checks when the user returns (a new connector may need a new chat to appear). If a design from an unchecked tool turns up later, it checks that connector then. The result is stored in the `Connectors` line of the state block. To support a new connector, add a row to the registry.
 
@@ -55,7 +58,9 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 **Files.**
 - `SKILL.md`: instructions, connector registry and stage registry.
-- `references/workflow-state-template.md`: the state block format (including the `Connectors` line) with Jira-mode and manual-mode examples.
+- `references/workflow-state-template.md`: the state block format (including the `Connectors` line and the stage 3 block) with Jira-mode, manual-mode and waiting-for-checks examples.
+
+**Best practices.** See `BEST-PRACTICES.md`, section 2.
 
 **How to extend.** Create the new stage skill, add a row to the stage registry in `SKILL.md` (skill name, input, output, checkpoint), and add the stage to the state template and to the table above.
 
@@ -91,6 +96,8 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 - `SKILL.md`: instructions.
 - `references/design-summary-template.md`: the summary format with a short worked example (password reset screens).
 
+**Best practices.** See `BEST-PRACTICES.md`, section 3.
+
 ---
 
 ## figma-design-analyzer (Stage 1, optional)
@@ -120,6 +127,8 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 **Files.**
 - `SKILL.md`: instructions.
 - `references/design-summary-template.md`: the summary format with a short worked example.
+
+**Best practices.** See `BEST-PRACTICES.md`, section 3.
 
 ---
 
@@ -156,6 +165,54 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 - `references/ai-spec-schema.md`: Part 2 schema and rules.
 - `references/example-ticket.md`: a complete worked example (password reset by email).
 
+**Best practices.** See `BEST-PRACTICES.md`, section 4.
+
+---
+
+## code-generator (Stage 3, optional)
+
+**Role.** Turns an approved ticket into code inside an existing project. The ticket's AI spec says what to build; the project says how it is built. The skill writes the code, checks it, and shows exactly what it did.
+
+**Triggers when.** The ticket is approved and the user wants the implementation, or when the orchestrator reaches stage 3. The stage is optional: users who only want tickets skip it.
+
+**Inputs.** The approved ticket (Part 1 and the Part 2 YAML spec), the approved design summary if there is one, and the location of an existing project (for example a Next.js app). It does not create projects.
+
+**Outputs.** The files in the plan, written into the project folder on a branch named `feature/<Jira key>`; a report with a requirement coverage table (each REQ-n and the file that implements it); and the lint and build results. Nothing is committed or pushed unless the user approves.
+
+**Process.**
+1. Read the project: `AGENTS.md`, `package.json`, `tsconfig.json` and the existing `src/` folders. Compare the project with the spec's stack and ask only when they disagree. Work out the branch `feature/<Jira key>` from the ticket's key (ask for it if the ticket still says `TBD`).
+2. Check the spec is ready: no open questions, a file list, nothing missing that the spec depends on. If not, stop and send the user back to the ticket stage.
+3. Checkpoint 1: show the plan (the branch, files with requirement IDs, Server or Client for each component, BEM blocks, new dependencies, what is left out) and wait for approval.
+4. Create the branch from an up-to-date `main`, then write only the planned files, following the Next.js and CSS conventions in the reference files. No tests, no documentation, no unplanned config changes.
+5. Verify with `npm run lint` and `npm run build`. If the environment cannot run them, rely on the repository's automatic checks or hand the exact commands to the user, then fix and repeat (see below).
+6. Checkpoint 2: show the report and wait for approval.
+
+**Branch rule.** All generated code goes on a branch named `feature/<Jira key>` (for example `feature/SCRUM-6`) in the repository that holds the project, created from an up-to-date `main` after the plan is approved. Nothing generated is written to `main` or to another branch. If the ticket has no Jira key yet, the skill asks for it and never invents one. Committing and pushing still need the user's approval. Changes to the workflow's own files under `AI/` are not generated code and are not covered by this rule.
+
+**Handling lint and build when they cannot be run.** Cloud workspaces often block package installs, so the skill has three routes, used in this order. (1) Run the checks itself when a shell with the project's dependencies is available (for example Claude Code, or a shell on the user's computer). (2) Otherwise use the repository's automatic checks: the GitHub Actions workflow `.github/workflows/code-checks.yml` runs `npm ci`, `npm run lint` and `npm run build` for `Code/thesis-poc` on every push to a `feature/**` branch. With the user's approval the skill commits and pushes the ticket branch, reads the run's result if it has GitHub access, or asks the user to say "green" or paste the failing log, fixes, and repeats. (3) Or hand the exact commands to the user to run locally and ask for the output. The report labels the checks "not run here" until a result arrives, then "CI" or "reported by the user", and the stage is not finished while they are unconfirmed unless the user explicitly accepts unchecked code.
+
+**Design decisions.**
+- The spec is the contract. The skill never changes behavior quietly and never adds features, props or options the spec does not ask for.
+- A plan checkpoint before any code, so a wrong approach is caught before files exist.
+- Minimal footprint: only planned files change, nothing is deleted, no config file changes unless planned, and no new dependency without approval.
+- One branch per ticket, named after the Jira key, so every piece of generated code can be reviewed, checked and merged on its own and traced to its ticket.
+- The conventions are in reference files, not in `SKILL.md`: `nextjs-conventions.md` (server and client components, data, security, TypeScript, structure, built-in components, accessibility) and `css-bem-conventions.md` (BEM with CSS Modules). They combine the official Next.js documentation with the project owner's own notes. The project's own files (`AGENTS.md`, existing structure) win over them, and the ticket's file paths win over the example layout.
+- One skill for the whole code stage, not one per language: the markup, the CSS class names and the types of a component depend on each other, and splitting by language would add hand-offs and extra checkpoints. Later stages (tests, documentation) are separate skills, which matches the stage-based design of the workflow.
+- Tests are not written here even if the spec lists them; they are left to the tests stage and noted in the report.
+- Checks that were not run are never reported as passed.
+
+**Not yet tested.** The skill has not been run on a ticket. The first run is expected to be SCRUM-6 (the feature cards section) in `Code/thesis-poc`.
+
+**Files.**
+- `SKILL.md`: instructions.
+- `references/nextjs-conventions.md`: Next.js rules for generated code.
+- `references/css-bem-conventions.md`: BEM naming and CSS Modules rules.
+- `references/generation-report-template.md`: the plan and report formats.
+
+**Repository file used by the skill.** `.github/workflows/code-checks.yml` (outside `AI/`): the GitHub Actions workflow that checks every `feature/**` branch. It is part of the repository, not of the skill package, and is documented here and in `BEST-PRACTICES.md`.
+
+**Best practices.** See `BEST-PRACTICES.md`, section 5.
+
 ---
 
 ## Compatibility notes
@@ -168,6 +225,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 | Date | Change |
 |------|--------|
+| 2026-12-06 | Added `code-generator` 1.0 (stage 3, optional: approved ticket to code in an existing project, with a plan checkpoint, Next.js and BEM reference rules, lint and build checks and a hand-off when they cannot be run). `codegen-orchestrator` 1.6: registers stage 3, asks whether to continue to code generation and where the project is, stage 3 block in the state template, new handoff and avoid rules. Added `BEST-PRACTICES.md` (practices per skill with reasons and sources, for the thesis). `INSTALLATION.md` and the README cover the fifth skill and how to run the checks. Generated code always goes on a `feature/<Jira key>` branch. Added the GitHub Actions workflow `.github/workflows/code-checks.yml` (lint and build of `Code/thesis-poc` on every push to a `feature/**` branch) |
 | 2026-12-03 | Created `codegen-orchestrator` 1.0 and `ticket-writer` 1.0 |
 | 2026-12-03 | Moved skills, docs and scripts under `AI/`; added empty `Code/` folder for generated code |
 | 2026-12-03 | `codegen-orchestrator` 1.1: added one-time delivery setup (Jira connection or manual copy), a read-only Jira board and status check (To Do, In Progress, In Test, Done), and a delivery step after each approved ticket; state template gains delivery mode, Jira key, board and board check result |

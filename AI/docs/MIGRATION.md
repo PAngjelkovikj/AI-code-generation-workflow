@@ -12,22 +12,23 @@ Each skill has its own version number: `MAJOR.MINOR.PATCH`.
 - **MINOR:** new behavior that is backward compatible. Existing workflows keep working.
 - **PATCH:** wording fixes, clarifications, and corrections with no change in behavior.
 
-Every change to a skill must update this file and the version table and change log in `SKILLS.md` in the same commit. The commit hash of an entry is filled in by the next commit, because a commit cannot contain its own hash. A version is never edited after it has been pushed: a later correction gets its own entry.
+Every change to a skill must update this file and the version table and change log in `SKILLS.md` in the same commit. A change that adds or removes a practice a skill applies also updates `BEST-PRACTICES.md`. The commit hash of an entry is filled in by the next commit, because a commit cannot contain its own hash. A version is never edited after it has been pushed: a later correction gets its own entry.
 
 ## Compatibility
 
-| Orchestrator | ticket-writer | design-analyzer | figma-design-analyzer | Notes |
-|--------------|---------------|-----------------|-----------------------|-------|
-| 1.5 | 1.3.1 | 1.1 | 1.1 | Current. |
-| 1.4 | 1.3.1 | 1.1 | 1.1 | Superseded by orchestrator 1.5. |
-| 1.4 | 1.3 | 1.1 | 1.1 | Superseded by ticket-writer 1.3.1. |
-| 1.4 | 1.3 | 1.1 | 1.0 | Superseded by figma-design-analyzer 1.1. |
-| 1.4 | 1.2 | 1.1 | 1.0 | Superseded by ticket-writer 1.3. |
-| 1.3 | 1.2 | 1.1 | not available | Superseded by orchestrator 1.4. |
-| 1.3 | 1.1 | 1.0 | not available | Superseded by ticket-writer 1.2 and design-analyzer 1.1. |
-| 1.2 | 1.0 | not available | not available | Superseded by orchestrator 1.3. |
-| 1.1 | 1.0 | not available | not available | Superseded by orchestrator 1.2. |
-| 1.0 | 1.0 | not available | not available | Superseded by orchestrator 1.1. |
+| Orchestrator | ticket-writer | design-analyzer | figma-design-analyzer | code-generator | Notes |
+|--------------|---------------|-----------------|-----------------------|----------------|-------|
+| 1.6 | 1.3.1 | 1.1 | 1.1 | 1.0 | Current. |
+| 1.5 | 1.3.1 | 1.1 | 1.1 | not available | Superseded by orchestrator 1.6. Works for tickets only. |
+| 1.4 | 1.3.1 | 1.1 | 1.1 | not available | Superseded by orchestrator 1.5. |
+| 1.4 | 1.3 | 1.1 | 1.1 | not available | Superseded by ticket-writer 1.3.1. |
+| 1.4 | 1.3 | 1.1 | 1.0 | not available | Superseded by figma-design-analyzer 1.1. |
+| 1.4 | 1.2 | 1.1 | 1.0 | not available | Superseded by ticket-writer 1.3. |
+| 1.3 | 1.2 | 1.1 | not available | not available | Superseded by orchestrator 1.4. |
+| 1.3 | 1.1 | 1.0 | not available | not available | Superseded by ticket-writer 1.2 and design-analyzer 1.1. |
+| 1.2 | 1.0 | not available | not available | not available | Superseded by orchestrator 1.3. |
+| 1.1 | 1.0 | not available | not available | not available | Superseded by orchestrator 1.2. |
+| 1.0 | 1.0 | not available | not available | not available | Superseded by orchestrator 1.1. |
 
 ## How to upgrade a skill
 
@@ -40,6 +41,29 @@ Every change to a skill must update this file and the version table and change l
 ---
 
 ## codegen-orchestrator
+
+### 1.6 (from 1.5)
+
+Commit: filled in by the next commit. Date: 2026-12-06.
+
+**Added**
+- Stage 3, code generation (`code-generator`), in the stage registry. It is optional: after the ticket is approved and delivered, the orchestrator asks whether to continue. If the user wants the ticket only, the stage is `skipped` with the reason "ticket only".
+- A "Starting stage 3" rule: ask where the existing project is, do not create a project, and do not start while the ticket has open questions.
+- A "Stage 3 checks" rule: the stage is not approved while lint and build are unconfirmed, unless the user explicitly accepts unchecked code. The state block records which case applies. The checks may come from the skill itself, from the repository's automatic GitHub Actions run, or from the user.
+- A branch rule for stage 3: generated code goes on `feature/<Jira key>` (for example `feature/SCRUM-6`) in the repository that holds the project, never on `main`. The orchestrator asks for the key if the ticket has none yet and records the branch in the state block.
+- A stage 3 block in the workflow state template (project, plan, approved output, checks, skipped reason) and an example of a run that is waiting for the user to run the checks.
+- Handoff rules: the approved ticket (both parts, with the Jira key) and the design summary go to `code-generator` unchanged; a changed ticket after code exists is a change request that needs the user's approval before stage 3 runs again.
+- Four entries in "What to avoid": code outside stage 3 or before the ticket is approved, starting stage 3 without a project or with open questions, claiming code builds when the checks were not run, and committing or pushing without approval or putting generated code anywhere but its feature branch.
+
+**Changed**
+- The skill description mentions the optional code generation stage.
+- The "later stages" note now lists only tests and documentation.
+- The "What to avoid" rule against producing code before a stage exists now reads "documentation or tests before a stage for them exists, and code outside stage 3".
+
+**Breaking:** No. Workflows that stop after the ticket behave as before; the only visible change is one extra question after the ticket is delivered. State blocks from 1.5 lack the stage 3 block; add it as `skipped` or `pending`.
+
+**Action required**
+- Replace the orchestrator with the new version. To use stage 3, also upload `code-generator` 1.0 and have an existing project ready. To run lint and build you need Node.js on your own computer, unless your AI platform has a shell where dependencies can be installed.
 
 ### 1.5 (from 1.4)
 
@@ -217,6 +241,35 @@ Commit: `0664e8c`. Date: 2026-12-03.
 Commit: `6462c93`. Date: 2026-12-03.
 
 Initial release. Turns requirements and designs into a Jira-ready ticket with a human-readable part (Given/When/Then scenarios, acceptance criteria, dev notes, QA notes) and an AI-readable YAML spec. Includes a consistency check and a mandatory approval checkpoint.
+
+---
+
+## code-generator
+
+### 1.0
+
+Commit: filled in by the next commit. Date: 2026-12-06.
+
+Initial release. Stage 3 (optional) of the workflow. Turns an approved ticket into code in an existing project.
+
+- Reads the project first (`AGENTS.md`, `package.json`, `tsconfig.json`, the existing `src/` folders) and asks only when the project and the spec's stack disagree.
+- Stops and sends the user back to the ticket stage if the spec has open questions, no file list, or depends on something that does not exist.
+- Checkpoint 1: a plan of files (with requirement IDs), Server or Client choice per component, BEM blocks, new dependencies and exclusions. Nothing is written before approval.
+- Writes only the planned files. No tests, no documentation, no unplanned config changes, no new dependencies without approval, no commits without approval.
+- Follows two reference files: `nextjs-conventions.md` (from the official Next.js documentation and the project owner's notes) and `css-bem-conventions.md` (BEM with CSS Modules).
+- Puts all generated code on a branch named `feature/<Jira key>` (for example `feature/SCRUM-6`), created from an up-to-date `main` after the plan is approved. It asks for the key if the ticket has none and never invents one. Nothing is written to `main`.
+- Runs `npm run lint` and `npm run build`. When it cannot run them, it relies on the repository's automatic checks (the GitHub Actions workflow `.github/workflows/code-checks.yml`, which runs on every push to a `feature/**` branch), or gives the user the exact commands. It reads the run's result if it has GitHub access, otherwise asks the user to say "green" or paste the failing log, fixes and repeats. Checks are labeled "not run here", "CI" or "reported by the user" and never "passed" without a real result.
+- Checkpoint 2: a report with a requirement coverage table, check results, assumptions, deviations and what is left for later stages.
+
+`ticket-writer` 1.3.1 produces the AI spec it reads. It needs no change. Not yet tested on a ticket.
+
+The repository also gains `.github/workflows/code-checks.yml`. It is not part of any skill package. It must exist on `main` so that feature branches created from `main` include it.
+
+**Breaking:** Not applicable (first release).
+
+**Action required**
+- Upload `code-generator` and use it with `codegen-orchestrator` 1.6. Without the orchestrator, give it an approved ticket and the project location directly.
+- Pull the repository so that `.github/workflows/code-checks.yml` is present, and make sure GitHub Actions is enabled for the repository.
 
 ---
 

@@ -1,6 +1,6 @@
 # End-to-End AI Workflow for Automated Code Generation
 
-A set of portable skills that turn technical requirements and designs into a Jira-ready ticket (and, in later stages, generated code and documentation). One orchestrator skill governs the stages and enforces manual checkpoints.
+A set of portable skills that turn technical requirements and designs into a Jira-ready ticket and, optionally, into code in an existing project (tests and documentation come in later stages). One orchestrator skill governs the stages and enforces manual checkpoints.
 
 **New here and not technical?** Follow the step-by-step guide in [`AI/docs/INSTALLATION.md`](AI/docs/INSTALLATION.md). It covers Claude and other AI assistants.
 
@@ -13,14 +13,18 @@ AI/
     design-analyzer/        stage 1 (optional): Miro or images to design summary
     figma-design-analyzer/  stage 1 (optional): Figma design to design summary
     ticket-writer/          stage 2: requirements to ticket
+    code-generator/         stage 3 (optional): approved ticket to code in an existing project
   docs/
     INSTALLATION.md         setup guide for non-technical users (Claude and other AIs)
     SKILLS.md               documentation of every skill
+    BEST-PRACTICES.md       best practices each skill applies, with reasons and sources
     MIGRATION.md            changes between skill versions and upgrade steps
   scripts/
     package.py              validates skills and builds one ZIP per skill
   dist/                     generated ZIPs (not tracked by git)
-Code/                       reserved for the code the workflow generates
+Code/                       the code the workflow generates (one feature/<Jira key> branch per ticket)
+.github/workflows/
+  code-checks.yml           runs lint and build on every push to a feature/** branch
 ```
 
 ## Requirements
@@ -34,6 +38,8 @@ The skills run without any connector, but these make the workflow smoother. The 
 | Figma | Reading a Figma design (`figma-design-analyzer`) | You give exported images, a PDF, or text |
 
 Only the connectors for the tools you use are needed. A design is optional for each ticket.
+
+The code generation stage (optional) needs an existing project in a GitHub repository. All generated code goes on a branch named `feature/<Jira key>` (for example `feature/SCRUM-6`), never on `main`. The project's own checks (`npm run lint` and `npm run build`) run automatically on GitHub for every `feature/**` branch through `.github/workflows/code-checks.yml`, so Node.js is not needed on your computer. If you prefer to run them locally, the AI gives you the exact commands and fixes what you report back. See Part 3 of [`AI/docs/INSTALLATION.md`](AI/docs/INSTALLATION.md).
 
 ## Building the packages
 
@@ -57,7 +63,7 @@ Each skill is a folder with a plain-markdown `SKILL.md` and reference files. Cla
 
 ## Updating skills
 
-Before upgrading a skill you already use, read `AI/docs/MIGRATION.md`. It lists what changed in each version and what you need to do.
+Before upgrading a skill you already use, read `AI/docs/MIGRATION.md`. It lists what changed in each version and what you need to do. The practices each skill applies are listed in `AI/docs/BEST-PRACTICES.md`.
 
 ## Adding a stage
 

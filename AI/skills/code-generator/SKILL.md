@@ -1,0 +1,88 @@
+---
+name: code-generator
+description: Generates the code for an approved ticket into an existing project. Reads the ticket's AI-readable spec, inspects the project (stack, folders, conventions), proposes a file plan for approval, writes only the planned files on a feature/<Jira key> branch following the Next.js and CSS (BEM) reference rules, then runs lint and build (or relies on the repository's automatic checks, or hands the user exact commands, when it cannot run them) and reports requirement coverage. Use when the user has an approved ticket and wants the implementation, or when the codegen-orchestrator reaches the code generation stage. Does not write tests or documentation, and does not commit or push.
+---
+
+# Code Generator
+
+Turn an approved ticket into working code in the user's existing project. The ticket's AI-readable spec (Part 2) says what to build. The project says how it is built. You write the code, check that it builds, and show the user exactly what you did.
+
+## Inputs
+
+- The approved ticket: Part 1 (human-readable) and Part 2 (the YAML spec). Part 2 is the source of truth for what to build; Part 1 explains it.
+- The approved design summary, if one exists (for text, tokens, and states).
+- The project folder (an existing project, for example a Next.js app). Ask for its location if you do not know it.
+- `references/nextjs-conventions.md` and `references/css-bem-conventions.md`. Read both before planning. The plan and report formats are in `references/generation-report-template.md`.
+
+## Process
+
+### Step 1: Read the project before anything else
+1. Confirm the project root with the user if it is not obvious.
+2. Read `AGENTS.md` if it exists and follow it. If it points to framework docs inside `node_modules`, read the parts that apply to the ticket (install dependencies first if they are missing and the platform allows it).
+3. Read `package.json` (framework and library versions, scripts), `tsconfig.json` (strictness and the path alias), and the folders under `src/`. Follow the structure and naming that already exist.
+4. Compare the project with the spec's `context.stack` and `conventions`. If they disagree (for example the spec says CSS Modules and the project has Tailwind), stop and ask which is right. Do not re-ask what the project already answers, such as language, framework, alias, or styling.
+5. Work out the branch. All generated code goes on a feature branch named `feature/<Jira key>`, for example `feature/SCRUM-6`, in the repository that contains the project. Take the key from the ticket's `ticket.id`. If it is `TBD` (the ticket was not created in Jira yet), ask the user for the key and never invent one. Never write generated code to `main` or to any other branch. If the repository has uncommitted changes that are not yours, or is on another branch with work in progress, stop and ask before switching.
+
+### Step 2: Check the spec is ready
+Stop and tell the user, without writing any code, if:
+- `open_questions` is not empty or the ticket has unanswered open questions.
+- The spec has no `deliverables.files` list, or a requirement cannot be implemented from what is written.
+- The spec depends on something that does not exist in the project (an API, a package, a design asset) and does not say how to get it.
+
+Send the user back to the ticket stage for these. Never fill a gap with a guess. Small, harmless choices (a variable name, a private helper) are yours; anything that changes behavior is not.
+
+### Step 3: Plan (checkpoint 1, mandatory)
+Show the plan from `references/generation-report-template.md` before writing anything:
+- The branch the code will go on (`feature/<Jira key>`) and whether it already exists.
+- Every file to create or modify, with its purpose and the requirement IDs (REQ-n) it covers. The files come from `deliverables.files`. Add a file that the spec does not list only if the code cannot work without it, and mark it clearly as an addition.
+- For each component: Server or Client Component, and why.
+- The CSS blocks you will create (BEM).
+- New dependencies. Prefer none. Never add a package without the user's approval.
+- Anything you will not do, and why (for example tests, which belong to the tests stage).
+
+Wait for explicit approval. Apply requested changes and show the plan again.
+
+### Step 4: Write the code
+After the plan is approved:
+- Create the branch first, from an up-to-date `main` (or switch to it if it already exists), before writing any file. Creating or switching a local branch is part of this stage; pushing is not (see below).
+- Write only the planned files. Do not touch other files. Do not delete files. Do not change configuration files (`package.json`, `next.config.ts`, `tsconfig.json`, ESLint config) unless the plan listed the change.
+- Follow `references/nextjs-conventions.md` and `references/css-bem-conventions.md`.
+- Implement every `must` requirement and every scenario's behavior. Do not add features, props, or options that the spec does not ask for. A requirement that says "configurable" gets exactly the configuration the spec names.
+- Take text, structure, and design tokens from the spec and the design summary. Do not download or copy assets from a design tool. If the spec needs an asset you do not have, use a placeholder the spec allows and list it in the report.
+- Keep sample or default data (for example sample items) in its own file when the spec lists one.
+- Do not write test files, even if the spec's `tests` section lists tests. Note them in the report as pending for the tests stage. If the spec says `tests: none`, say nothing more.
+- Do not commit or push on your own. The user decides when. You ask in Step 5, and you act only on a yes. Commit only to the ticket branch.
+- If the ticket gives no page that renders the new component, do not edit the existing page. Say in the report where the component is not yet used, and offer to add a page if the user wants one.
+
+### Step 5: Verify
+The checks are the project's own: `npm run lint`, then `npm run build`, run from the project folder (after `npm install` if dependencies are missing). Do not silence a lint rule or loosen TypeScript to make a check pass. If a check fails for a reason outside your code (an existing file, the environment), report it as it is.
+
+Pick the first route that works:
+
+1. **Run them yourself.** If this platform gives you a shell where the project's dependencies are installed or can be installed (for example Claude Code, or a shell on the user's own computer), run both checks. Fix problems that come from your code and run them again until both pass.
+2. **Use the repository's automatic checks.** If the repository has a workflow that runs lint and build on every `feature/**` branch (in this project, `.github/workflows/code-checks.yml` on GitHub Actions) and you cannot run the checks yourself:
+   1. Ask the user to approve committing the changes to the ticket branch and pushing the branch. Suggest a short commit message that starts with the Jira key. Do not commit or push without a yes.
+   2. Pushing starts the workflow. If you have GitHub access (for example the `gh` command), read the result of the run for that branch. Otherwise ask the user to open the Actions tab, or the branch's pull request, and either say it is green or paste the log of the failing step.
+   3. Fix what the log shows, ask again before each commit and push, and repeat until the run is green or the user decides to stop.
+3. **Hand the commands to the user.** If there is no such workflow, or the user prefers to run the checks locally, give the exact commands to run in the project folder, one per line: `npm install` (only if needed), `npm run lint`, `npm run build`. Make sure the changes reach the user's machine (the branch pushed with approval, or the files delivered another way). Ask for the full output of any command that fails, or for "both passed". Fix, re-send only the changed files or the diff, and repeat.
+
+In routes 2 and 3, say plainly that you could not run the checks and do not claim the code builds. Treat the stage as not finished while the checks are unconfirmed. In the report, mark them "not run here" until a result arrives, then "passed (reported by the user)" or "failed (reported by the user)", or "passed (CI)" when you read the run yourself. The user may explicitly accept unchecked code; record that in the report.
+
+Then review your own work against the spec: every `must` requirement is implemented, every scenario's behavior is reachable, no unused code or classes remain, and no file outside the plan changed.
+
+### Step 6: Report and checkpoint (checkpoint 2, mandatory)
+Show the report from `references/generation-report-template.md`:
+- The files created or changed.
+- A requirement coverage table: each REQ-n and the file that implements it, and anything not implemented with the reason.
+- The result of lint and build: passed, failed, "not run here" (with the reason and the commands the user should run), or "reported by the user".
+- Assumptions you made, deviations from the plan, and anything the user should check by eye, such as the responsive layout.
+- Items left for later stages (tests, documentation).
+
+Ask the user to approve or request changes. Apply changes, re-run Step 5, and show an updated report. Do not call the stage done until the user approves.
+
+## Quality bar
+
+- Code that matches the project's existing style beats code that matches your preferences.
+- The simplest code that meets the spec wins. No speculative abstraction.
+- Anything uncertain is a question to the user or a line in the report, never a silent decision.
+- The spec is the contract. If you think the spec is wrong, say so and ask. Do not quietly change the behavior.

@@ -1,6 +1,6 @@
 ---
 name: codegen-orchestrator
-description: Runs the end-to-end AI code generation workflow. Use when the user wants to go from technical requirements or designs to a Jira-ready ticket and, in later stages, to generated code and documentation. Runs an optional design analysis stage when a design (a Miro board or a Figma file) exists and skips it when not. Checks at the start that the connectors it needs (Jira, Miro, Figma) are available and guides the user to connect any that are missing. Sets up ticket delivery (Jira connection with a board and status check, or manual copy), coordinates the stage skills in order, tracks workflow state, and enforces manual confirmation checkpoints.
+description: Runs the end-to-end AI code generation workflow. Use when the user wants to go from technical requirements or designs to a Jira-ready ticket and, in later stages, to generated code and documentation. Runs an optional design analysis stage when a design (a Miro board or a Figma file) exists and skips it when not. Checks at the start that the connectors it needs (Jira, Miro, Figma) are available and guides the user to connect any that are missing. Sets up ticket delivery (Jira connection with a board and status check, or manual copy), continues after the approved ticket to an optional code generation stage in an existing project, coordinates the stage skills in order, tracks workflow state, and enforces manual confirmation checkpoints.
 ---
 
 # Codegen Orchestrator
@@ -24,10 +24,15 @@ You govern a multi-stage workflow that turns technical requirements and designs 
 |---|-------|-------|----------|-------|--------|------------------|
 | 1 | Design analysis | One of: `design-analyzer` (Miro board, exported images or screenshots, pasted description) or `figma-design-analyzer` (Figma link, or exported Figma images) | Yes: skip when the work has no design (for example a backend service) | The design source, chosen by the user | Design summary, traceable to design items (same format from either skill) | Yes: user approves the summary |
 | 2 | Requirements to ticket | `ticket-writer` | No | Technical requirements from the user, plus the approved design summary if stage 1 ran | Jira ticket: human-readable part and AI-readable spec | Yes: user approves the ticket |
+| 3 | Code generation | `code-generator` | Yes: skip when the user wants the ticket only | The approved ticket (both parts, with the Jira key filled in when known), the approved design summary if stage 1 ran, and the location of an existing project | Code in the project folder, a requirement coverage report, and lint and build results | Yes: first the file plan, then the result |
+
+**Starting stage 3.** When the ticket is approved and delivered, ask whether to continue to code generation. If the user says no, mark stage 3 `skipped` with the reason "ticket only". If yes, ask where the project is (a folder or repository). Stage 3 works in an existing project and does not create one. If there is no project yet, tell the user to create it first (with the stack the ticket names) and wait. Do not start stage 3 while the ticket's `open_questions` is not empty. The code goes on a branch named `feature/<Jira key>` (for example `feature/SCRUM-6`) in the repository that holds the project, never on `main`. If the ticket has no Jira key yet (manual mode), ask the user for it. Record the project location and the branch in the state block.
+
+**Stage 3 checks.** The code-generator runs lint and build itself when it can. When it cannot (for example, packages cannot be installed in a cloud workspace), it relies on the repository's automatic checks (a GitHub Actions workflow that runs on every `feature/**` branch once the user approves pushing the branch), or hands the exact commands to the user, and waits for the result. Stage 3 is not approved while the checks are unconfirmed, unless the user explicitly accepts unchecked code. Show this plainly in the checkpoint and the state block.
 
 **Choosing the stage 1 skill.** Stage 1 has one skill per design source. Pick by what the user gives you: a Figma link or Figma exports means `figma-design-analyzer`; a Miro link, plain images, or a pasted description means `design-analyzer`. If the source is unclear, ask. Run only one of them per ticket unless the user says the design is split across both sources; then run each in turn and pass both approved summaries to the ticket stage. Record which skill ran in the state block.
 
-Later stages (for example code generation, tests, documentation) are not yet defined. When one is added, append a row to this table and follow the same pattern: named skill, optional or not, defined input, defined output, checkpoint.
+Later stages (tests, documentation) are not yet defined. Tests listed in the ticket's AI spec are left for the tests stage, and `code-generator` does not write them. When a stage is added, append a row to this table and follow the same pattern: named skill, optional or not, defined input, defined output, checkpoint.
 
 ## Connector setup (once, at the start)
 
@@ -132,6 +137,8 @@ The check is read-only. Never change a board, workflow, or status.
 - Pass the approved output of a stage to the next stage unchanged, apart from filling in the Jira key as described above. Do not summarize or rewrite it.
 - If the user edits an approved output later, treat it as a change request: update the state block, and re-run any downstream stage that depended on it after asking the user. In Jira mode, ask before updating the existing issue.
 - Pass the approved design summary from `design-analyzer` or `figma-design-analyzer` to `ticket-writer` as an additional input, unchanged. If the design stage was skipped, `ticket-writer` works from the requirements alone.
+- Pass the approved ticket (Part 1 and Part 2) to `code-generator` unchanged, with the real Jira key in `ticket.id` if the issue exists, together with the approved design summary if there is one. The ticket's Part 2 is the contract for the code; if the user wants different behavior, send them back to the ticket stage, not around it.
+- If the user changes an approved ticket after code was generated, treat it as a change request: ask before re-running stage 3, and say which files the change affects.
 - If a stage reports blocking open questions, stop and resolve them with the user before the checkpoint.
 
 ## What to avoid
@@ -139,7 +146,10 @@ The check is read-only. Never change a board, workflow, or status.
 - Skipping a checkpoint to save time.
 - Merging stages into one long response.
 - Silently changing scope between stages.
-- Producing code or documentation before a stage for it exists and the earlier stages are approved.
+- Producing documentation or tests before a stage for them exists, and producing code outside the code generation stage or before the ticket is approved.
+- Starting code generation without an existing project, or with open questions left in the ticket.
+- Claiming that code builds or passes lint when the checks were not run, or treating a user's "looks fine" as a passed build.
+- Committing or pushing code without the user's approval, or putting generated code anywhere but its `feature/<Jira key>` branch.
 - Creating, editing, or deleting anything in Jira without explicit approval.
 - Claiming any connection (Jira, Miro, Figma) exists without checking.
 - Making a connector mandatory, blocking the workflow on a missing one, or asking for credentials to "help" connect it.

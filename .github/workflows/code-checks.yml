@@ -1,0 +1,58 @@
+# Runs the project's own checks (lint and build) on every feature branch.
+#
+# The code-generator skill puts all generated code on a branch named
+# feature/<JIRA-KEY> (for example feature/SCRUM-6). Pushing that branch starts
+# this workflow, so the checks run without anyone installing Node.js locally.
+# Read the result under the Actions tab on GitHub, or on the branch's pull request.
+#
+# The project folder is set once below. If the workflow later builds more than
+# one project, turn the job into a matrix over project folders.
+
+name: Code checks
+
+on:
+  push:
+    branches:
+      - "feature/**"
+    paths:
+      - "Code/**"
+      - ".github/workflows/code-checks.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: code-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  lint-and-build:
+    name: Lint and build (Code/thesis-poc)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Code/thesis-poc
+    steps:
+      - name: Check out the branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Code/thesis-poc/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
