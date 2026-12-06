@@ -113,9 +113,10 @@ This part is only for the code stage. You can skip it if you only want tickets.
 **What happens**
 1. The workflow asks where the project is.
 2. It reads the project and shows you a plan: which files it will write, and what each one is for. Nothing is written until you approve the plan.
-3. It saves all new code on its own branch, named after the Jira ticket (for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`). Your main branch is never touched. It then writes the files and shows you a report. For every requirement in the ticket, the report names the file that implements it.
-4. It checks the code with two commands, `lint` and `build`. If the AI can run them itself, it does. Many cloud environments cannot, and then the checks run automatically on GitHub once you approve saving the work to a branch (see below).
-5. You approve the result, or ask for changes.
+3. For every new interface component, it adds the component to the project's **Component Catalog** page (at `/component-catalog` when you run the project) and asks you whether the component should also get a page of its own, at `/component-catalog/<component-name>`. You answer yes or no.
+4. It saves all new code on its own branch, named after the Jira ticket (for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`). Your main branch is never touched. It then writes the files and shows you a report. For every requirement in the ticket, the report names the file that implements it.
+5. It checks the code with two commands, `lint` and `build`. If the AI can run them itself, it does. Many cloud environments cannot, and then the checks run automatically on GitHub once you approve saving the work to a branch (see below).
+6. You approve the result, or ask for changes.
 
 **The automatic checks on GitHub (no setup on your computer)**
 The repository contains a workflow that runs the two checks on every branch whose name starts with `feature/`. When the AI cannot run the checks, it asks whether it may save its work to the ticket branch on GitHub. Say yes, and GitHub starts the checks by itself.

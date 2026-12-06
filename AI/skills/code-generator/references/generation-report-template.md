@@ -21,6 +21,12 @@ Components
 |-----------|------------------|-----|
 | <Name> | Server | No state or browser APIs |
 
+Component Catalog (one row per UI component; the registry file is listed under Files as a modified file)
+| Component | Slug | Sample data | Own page |
+|-----------|------|-------------|----------|
+| <Name> | <slug> | <sample data file> | <your answer needed> |
+Question: Should I also create a page just for <Name> at /component-catalog/<slug>? (yes or no)
+
 New dependencies: <none, or package and reason - needs approval>
 Additions beyond the spec's file list: <none, or file and reason>
 Not done in this stage: <tests (tests stage), documentation (documentation stage), anything else>
@@ -39,6 +45,9 @@ Branch: feature/<Jira key>-<title-slug> (<not committed yet | committed, not pus
 Files changed
 - created: <path>
 - modified: <path>
+
+Where to see it
+- <Name>: /component-catalog, and /component-catalog/<slug> (own page: <yes | no | no answer given, treated as no>)
 
 Requirement coverage
 | Requirement | Implemented in | Status |
@@ -67,5 +76,6 @@ Approve this result, or tell me what to change.
 Rules for both:
 - A check that was not run is reported as "not run here", never as passed. A result the user reported is labeled as reported by the user, and a result read from the repository's automatic run as CI.
 - Generated code is never on `main`. The branch is always `feature/<Jira key>-<title-slug>`.
+- Every UI component appears in the Component Catalog table of the plan, with the question about its own page, and in "Where to see it" in the report.
 - Every REQ-n in the spec appears in the coverage table.
 - No file outside the plan appears in "Files changed".

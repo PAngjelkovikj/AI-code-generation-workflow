@@ -1,6 +1,6 @@
 ---
 name: code-generator
-description: Generates the code for an approved ticket into an existing project. Reads the ticket's AI-readable spec, inspects the project (stack, folders, conventions), proposes a file plan for approval, writes only the planned files on a feature/<Jira key>-<title-slug> branch following the Next.js and CSS (BEM) reference rules, then runs lint and build (or relies on the repository's automatic checks, or hands the user exact commands, when it cannot run them) and reports requirement coverage. Use when the user has an approved ticket and wants the implementation, or when the codegen-orchestrator reaches the code generation stage. Does not write tests or documentation, and does not commit or push.
+description: Generates the code for an approved ticket into an existing project. Reads the ticket's AI-readable spec, inspects the project (stack, folders, conventions), proposes a file plan for approval, writes only the planned files on a feature/<Jira key>-<title-slug> branch following the Next.js and CSS (BEM) reference rules, registers each new UI component on the project's Component Catalog page and asks whether it should also get its own page under the catalog, then runs lint and build (or relies on the repository's automatic checks, or hands the user exact commands, when it cannot run them) and reports requirement coverage. Use when the user has an approved ticket and wants the implementation, or when the codegen-orchestrator reaches the code generation stage. Does not write tests or documentation, and does not commit or push.
 ---
 
 # Code Generator
@@ -12,7 +12,7 @@ Turn an approved ticket into working code in the user's existing project. The ti
 - The approved ticket: Part 1 (human-readable) and Part 2 (the YAML spec). Part 2 is the source of truth for what to build; Part 1 explains it.
 - The approved design summary, if one exists (for text, tokens, and states).
 - The project folder (an existing project, for example a Next.js app). Ask for its location if you do not know it.
-- `references/nextjs-conventions.md` and `references/css-bem-conventions.md`. Read both before planning. The plan and report formats are in `references/generation-report-template.md`.
+- `references/nextjs-conventions.md` and `references/css-bem-conventions.md`. Read both before planning. The Component Catalog rules are in `references/component-catalog.md`; read it when the ticket creates a UI component. The plan and report formats are in `references/generation-report-template.md`.
 
 ## Process
 
@@ -22,6 +22,8 @@ Turn an approved ticket into working code in the user's existing project. The ti
 3. Read `package.json` (framework and library versions, scripts), `tsconfig.json` (strictness and the path alias), and the folders under `src/`. Follow the structure and naming that already exist.
 4. Compare the project with the spec's `context.stack` and `conventions`. If they disagree (for example the spec says CSS Modules and the project has Tailwind), stop and ask which is right. Do not re-ask what the project already answers, such as language, framework, alias, or styling.
 5. Work out the branch. All generated code goes on a feature branch named `feature/<Jira key>-<title-slug>`, for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`, in the repository that contains the project. Take the key from the ticket's `ticket.id` and the title from `ticket.title` (the ticket's Summary). The key keeps its Jira spelling (`SCRUM-6`). Build the title slug like this: lowercase, Latin letters and digits only (write accented letters without accents), every run of any other characters becomes a single `-`, and no `-` at the start or the end. If the title is not in Latin script, ask the user for a short English title to use. Show the exact branch name in the plan so the user can change it. If the key is `TBD` (the ticket was not created in Jira yet), ask the user for the key and never invent one. Never write generated code to `main` or to any other branch. If the repository has uncommitted changes that are not yours, or is on another branch with work in progress, stop and ask before switching.
+
+6. If the ticket creates a UI component, check that the project has the Component Catalog (`src/components/ComponentCatalog/catalogEntries.tsx` and `src/app/component-catalog/`). If it does not, follow "If the project has no catalog" in `references/component-catalog.md`.
 
 ### Step 2: Check the spec is ready
 Stop and tell the user, without writing any code, if:
@@ -37,6 +39,7 @@ Show the plan from `references/generation-report-template.md` before writing any
 - Every file to create or modify, with its purpose and the requirement IDs (REQ-n) it covers. The files come from `deliverables.files`. Add a file that the spec does not list only if the code cannot work without it, and mark it clearly as an addition.
 - For each component: Server or Client Component, and why.
 - The CSS blocks you will create (BEM).
+- For each UI component: its entry in the Component Catalog (slug, the sample data file it uses), shown as a change to the registry file, and the question "Should I also create a page just for `<Component>` at `/component-catalog/<slug>`? (yes or no)". The answer sets `hasOwnPage`. See `references/component-catalog.md`.
 - New dependencies. Prefer none. Never add a package without the user's approval.
 - Anything you will not do, and why (for example tests, which belong to the tests stage).
 
@@ -50,9 +53,10 @@ After the plan is approved:
 - Implement every `must` requirement and every scenario's behavior. Do not add features, props, or options that the spec does not ask for. A requirement that says "configurable" gets exactly the configuration the spec names.
 - Take text, structure, and design tokens from the spec and the design summary. Do not download or copy assets from a design tool. If the spec needs an asset you do not have, use a placeholder the spec allows and list it in the report.
 - Keep sample or default data (for example sample items) in its own file when the spec lists one.
+- Register each new UI component in the Component Catalog as `references/component-catalog.md` describes: edit only `catalogEntries.tsx`, and set `hasOwnPage` to the user's answer. Do not create a route file for a component's own page; the catalog's dynamic route serves it.
 - Do not write test files, even if the spec's `tests` section lists tests. Note them in the report as pending for the tests stage. If the spec says `tests: none`, say nothing more.
 - Do not commit or push on your own. The user decides when. You ask in Step 5, and you act only on a yes. Commit only to the ticket branch.
-- If the ticket gives no page that renders the new component, do not edit the existing page. Say in the report where the component is not yet used, and offer to add a page if the user wants one.
+- The Component Catalog is where a new component is shown. Do not edit other existing pages to render it. If the ticket asks for the component on a specific page, that page is in the spec's file list and is planned like any other file.
 
 ### Step 5: Verify
 The checks are the project's own: `npm run lint`, then `npm run build`, run from the project folder (after `npm install` if dependencies are missing). Do not silence a lint rule or loosen TypeScript to make a check pass. If a check fails for a reason outside your code (an existing file, the environment), report it as it is.
@@ -73,6 +77,7 @@ Then review your own work against the spec: every `must` requirement is implemen
 ### Step 6: Report and checkpoint (checkpoint 2, mandatory)
 Show the report from `references/generation-report-template.md`:
 - The files created or changed.
+- For each UI component, where it can be seen: `/component-catalog`, and `/component-catalog/<slug>` if it has its own page (state the answer that was used, and whether it came from the user or from no answer).
 - A requirement coverage table: each REQ-n and the file that implements it, and anything not implemented with the reason.
 - The result of lint and build: passed, failed, "not run here" (with the reason and the commands the user should run), or "reported by the user".
 - Assumptions you made, deviations from the plan, and anything the user should check by eye, such as the responsive layout.

@@ -18,7 +18,8 @@ Every change to a skill must update this file and the version table and change l
 
 | Orchestrator | ticket-writer | design-analyzer | figma-design-analyzer | code-generator | Notes |
 |--------------|---------------|-----------------|-----------------------|----------------|-------|
-| 1.6.1 | 1.3.1 | 1.1 | 1.1 | 1.1 | Current. |
+| 1.6.1 | 1.3.1 | 1.1 | 1.1 | 1.2 | Current. |
+| 1.6.1 | 1.3.1 | 1.1 | 1.1 | 1.1 | Superseded by code-generator 1.2. |
 | 1.6 | 1.3.1 | 1.1 | 1.1 | 1.0 | Superseded by orchestrator 1.6.1 and code-generator 1.1. |
 | 1.5 | 1.3.1 | 1.1 | 1.1 | not available | Superseded by orchestrator 1.6. Works for tickets only. |
 | 1.4 | 1.3.1 | 1.1 | 1.1 | not available | Superseded by orchestrator 1.5. |
@@ -258,6 +259,26 @@ Initial release. Turns requirements and designs into a Jira-ready ticket with a 
 ---
 
 ## code-generator
+
+### 1.2 (from 1.1)
+
+Commit: filled in by the next commit. Date: 2026-12-06.
+
+**Added**
+- Every UI component the skill creates is registered in the project's Component Catalog: one entry is added to the registry file `src/components/ComponentCatalog/catalogEntries.tsx`, with the component's sample data. The component then appears on the catalog page at `/component-catalog`.
+- A question in the plan for each UI component: "Should I also create a page just for `<Component>` at `/component-catalog/<slug>`? (yes or no)". The answer sets the entry's `hasOwnPage`. The page itself needs no new route file, because a dynamic route serves every entry that has its own page. No answer is treated as no, and the report states the value used.
+- A new reference file, `references/component-catalog.md`: where the catalog lives, the entry type, what is registered (UI components only, not pages, layouts, hooks, utilities or data files), how to add an entry, and what to do when the project has no catalog (ask, then build it to the described contract).
+- A "Component Catalog" table and the question in the plan template, and a "Where to see it" section in the report template.
+- Step 1 checks that the project has the catalog when the ticket creates a UI component.
+
+**Changed**
+- The rule "if the ticket gives no page that renders the new component, say where it is not used" is replaced: the catalog is where a new component is shown, and other existing pages are not edited unless the spec lists them.
+- The skill description mentions the catalog.
+
+**Breaking:** No for the skill. The project must have the catalog for the registration step; it was added to `Code/thesis-poc` on the branch `feature/SCRUM-0-component-catalog-page`. A project without it gets the question "create it?" from the skill.
+
+**Action required**
+- Replace the skill with the new version. Merge the catalog branch into `main` of the project before running the skill on a ticket, so that ticket branches created from `main` contain it.
 
 ### 1.1 (from 1.0)
 

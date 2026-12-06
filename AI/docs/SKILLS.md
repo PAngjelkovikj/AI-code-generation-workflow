@@ -20,7 +20,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 | `design-analyzer` | Stage 1 (optional): Miro or images to design summary | Created | 1.1 |
 | `figma-design-analyzer` | Stage 1 (optional): Figma design to design summary | Created, tested on one live frame | 1.1 |
 | `ticket-writer` | Stage 2: requirements to ticket | Created | 1.3.1 |
-| `code-generator` | Stage 3 (optional): approved ticket to code in an existing project | Created, not yet run on a ticket | 1.1 |
+| `code-generator` | Stage 3 (optional): approved ticket to code in an existing project | Created, not yet run on a ticket | 1.2 |
 | (future stages) | Tests, documentation | Not yet defined | - |
 
 ---
@@ -177,12 +177,12 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 **Inputs.** The approved ticket (Part 1 and the Part 2 YAML spec), the approved design summary if there is one, and the location of an existing project (for example a Next.js app). It does not create projects.
 
-**Outputs.** The files in the plan, written into the project folder on a branch named `feature/<Jira key>-<title-slug>`; a report with a requirement coverage table (each REQ-n and the file that implements it); and the lint and build results. Nothing is committed or pushed unless the user approves.
+**Outputs.** The files in the plan (including, for every UI component, a new entry in the project's Component Catalog), written into the project folder on a branch named `feature/<Jira key>-<title-slug>`; a report with a requirement coverage table (each REQ-n and the file that implements it); and the lint and build results. Nothing is committed or pushed unless the user approves.
 
 **Process.**
 1. Read the project: `AGENTS.md`, `package.json`, `tsconfig.json` and the existing `src/` folders. Compare the project with the spec's stack and ask only when they disagree. Work out the branch `feature/<Jira key>-<title-slug>` from the ticket's key (ask for it if the ticket still says `TBD`).
 2. Check the spec is ready: no open questions, a file list, nothing missing that the spec depends on. If not, stop and send the user back to the ticket stage.
-3. Checkpoint 1: show the plan (the branch, files with requirement IDs, Server or Client for each component, BEM blocks, new dependencies, what is left out) and wait for approval.
+3. Checkpoint 1: show the plan (the branch, files with requirement IDs, the Component Catalog entry for each UI component and the question whether it should also get its own page, Server or Client for each component, BEM blocks, new dependencies, what is left out) and wait for approval.
 4. Create the branch from an up-to-date `main`, then write only the planned files, following the Next.js and CSS conventions in the reference files. No tests, no documentation, no unplanned config changes.
 5. Verify with `npm run lint` and `npm run build`. If the environment cannot run them, rely on the repository's automatic checks or hand the exact commands to the user, then fix and repeat (see below).
 6. Checkpoint 2: show the report and wait for approval.
@@ -195,6 +195,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 - The spec is the contract. The skill never changes behavior quietly and never adds features, props or options the spec does not ask for.
 - A plan checkpoint before any code, so a wrong approach is caught before files exist.
 - Minimal footprint: only planned files change, nothing is deleted, no config file changes unless planned, and no new dependency without approval.
+- Every UI component is registered on the Component Catalog page (`/component-catalog`) by adding one entry to a registry file, so it can be seen and checked without building a page for it. The entry holds the component's sample data and a flag `hasOwnPage`. For each component the plan asks the user "Should I also create a page just for this component at `/component-catalog/<slug>`?"; yes sets the flag, no leaves the component on the catalog page only, and no answer is treated as no and stated in the report. A single dynamic route serves every component page, so a component's own page needs no new route file. Only UI components are registered (not pages, layouts, hooks, utilities or data files). The catalog page and its routes are never edited for a ticket.
 - One branch per ticket, named after the Jira key, so every piece of generated code can be reviewed, checked and merged on its own and traced to its ticket.
 - The conventions are in reference files, not in `SKILL.md`: `nextjs-conventions.md` (server and client components, data, security, TypeScript, structure, built-in components, accessibility) and `css-bem-conventions.md` (BEM with CSS Modules). They combine the official Next.js documentation with the project owner's own notes. The project's own files (`AGENTS.md`, existing structure) win over them, and the ticket's file paths win over the example layout.
 - One skill for the whole code stage, not one per language: the markup, the CSS class names and the types of a component depend on each other, and splitting by language would add hand-offs and extra checkpoints. Later stages (tests, documentation) are separate skills, which matches the stage-based design of the workflow.
@@ -207,6 +208,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 - `SKILL.md`: instructions.
 - `references/nextjs-conventions.md`: Next.js rules for generated code.
 - `references/css-bem-conventions.md`: BEM naming and CSS Modules rules.
+- `references/component-catalog.md`: how the Component Catalog is built, what gets registered, how to add an entry, the question about a component's own page, and what to do when the project has no catalog.
 - `references/generation-report-template.md`: the plan and report formats.
 
 **Repository file used by the skill.** `.github/workflows/code-checks.yml` (outside `AI/`): the GitHub Actions workflow that checks every `feature/**` branch. It is part of the repository, not of the skill package, and is documented here and in `BEST-PRACTICES.md`.
@@ -225,6 +227,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 | Date | Change |
 |------|--------|
+| 2026-12-06 | `code-generator` 1.2: every UI component it creates is registered on the project's Component Catalog page (`/component-catalog`), and the plan asks the user whether the component should also get its own page at `/component-catalog/<slug>`; new reference `component-catalog.md`, plan and report templates updated. The catalog itself was added to the project `Code/thesis-poc` on the branch `feature/SCRUM-0-component-catalog-page` (an empty registry, the list page, and one dynamic route for the component pages) |
 | 2026-12-06 | `code-generator` 1.1: the feature branch is named `feature/<Jira key>-<title-slug>` (the key plus the ticket title in lowercase words joined by hyphens, for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`) instead of `feature/<Jira key>`, with the slug rules and the exact name shown in the plan. `codegen-orchestrator` 1.6.1: wording and examples follow the new branch name. The checks workflow `.github/workflows/code-checks.yml` now runs on every push to a `feature/**` branch with no path filter, so that it can be a required status check on `main` (a skipped required check would leave a pull request waiting) |
 | 2026-12-06 | Added `code-generator` 1.0 (stage 3, optional: approved ticket to code in an existing project, with a plan checkpoint, Next.js and BEM reference rules, lint and build checks and a hand-off when they cannot be run). `codegen-orchestrator` 1.6: registers stage 3, asks whether to continue to code generation and where the project is, stage 3 block in the state template, new handoff and avoid rules. Added `BEST-PRACTICES.md` (practices per skill with reasons and sources, for the thesis). `INSTALLATION.md` and the README cover the fifth skill and how to run the checks. Generated code always goes on a `feature/<Jira key>` branch. Added the GitHub Actions workflow `.github/workflows/code-checks.yml` (lint and build of `Code/thesis-poc` on every push to a `feature/**` branch) |
 | 2026-12-03 | Created `codegen-orchestrator` 1.0 and `ticket-writer` 1.0 |
