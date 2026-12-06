@@ -18,7 +18,8 @@ Every change to a skill must update this file and the version table and change l
 
 | Orchestrator | ticket-writer | design-analyzer | figma-design-analyzer | code-generator | Notes |
 |--------------|---------------|-----------------|-----------------------|----------------|-------|
-| 1.6 | 1.3.1 | 1.1 | 1.1 | 1.0 | Current. |
+| 1.6.1 | 1.3.1 | 1.1 | 1.1 | 1.1 | Current. |
+| 1.6 | 1.3.1 | 1.1 | 1.1 | 1.0 | Superseded by orchestrator 1.6.1 and code-generator 1.1. |
 | 1.5 | 1.3.1 | 1.1 | 1.1 | not available | Superseded by orchestrator 1.6. Works for tickets only. |
 | 1.4 | 1.3.1 | 1.1 | 1.1 | not available | Superseded by orchestrator 1.5. |
 | 1.4 | 1.3 | 1.1 | 1.1 | not available | Superseded by ticket-writer 1.3.1. |
@@ -41,6 +42,18 @@ Every change to a skill must update this file and the version table and change l
 ---
 
 ## codegen-orchestrator
+
+### 1.6.1 (from 1.6)
+
+Commit: filled in by the next commit. Date: 2026-12-06.
+
+**Changed**
+- Wording and examples in `SKILL.md` and the state template follow the new branch name `feature/<Jira key>-<title-slug>` (for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`). The orchestrator does not create branches; it asks for the Jira key when the ticket has none and records the branch the code-generator uses.
+
+**Breaking:** No.
+
+**Action required**
+- Replace the orchestrator with the new version, together with `code-generator` 1.1.
 
 ### 1.6 (from 1.5)
 
@@ -245,6 +258,20 @@ Initial release. Turns requirements and designs into a Jira-ready ticket with a 
 ---
 
 ## code-generator
+
+### 1.1 (from 1.0)
+
+Commit: filled in by the next commit. Date: 2026-12-06.
+
+**Changed**
+- The ticket branch is named `feature/<Jira key>-<title-slug>` instead of `feature/<Jira key>`. The key keeps its Jira spelling. The slug is the ticket title (`ticket.title`) in lowercase, using Latin letters and digits only (accents removed), with every run of other characters replaced by a single hyphen and none at the start or end. Example: `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`. If the title is not in Latin script, the skill asks for a short English title.
+- The plan shows the exact branch name so the user can change it before the branch is created.
+- The plan and report templates, and the examples, use the new name.
+
+**Breaking:** No. The checks workflow matches every `feature/**` branch, so it needs no change for the new name (it was changed in the same commit for another reason: it no longer has a path filter, so it can be a required check on `main`). A branch that was already created under 1.0 as `feature/<Jira key>` still works; rename it only if you want it to match the new pattern.
+
+**Action required**
+- Replace the skill with the new version.
 
 ### 1.0
 

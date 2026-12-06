@@ -1,6 +1,6 @@
 ---
 name: code-generator
-description: Generates the code for an approved ticket into an existing project. Reads the ticket's AI-readable spec, inspects the project (stack, folders, conventions), proposes a file plan for approval, writes only the planned files on a feature/<Jira key> branch following the Next.js and CSS (BEM) reference rules, then runs lint and build (or relies on the repository's automatic checks, or hands the user exact commands, when it cannot run them) and reports requirement coverage. Use when the user has an approved ticket and wants the implementation, or when the codegen-orchestrator reaches the code generation stage. Does not write tests or documentation, and does not commit or push.
+description: Generates the code for an approved ticket into an existing project. Reads the ticket's AI-readable spec, inspects the project (stack, folders, conventions), proposes a file plan for approval, writes only the planned files on a feature/<Jira key>-<title-slug> branch following the Next.js and CSS (BEM) reference rules, then runs lint and build (or relies on the repository's automatic checks, or hands the user exact commands, when it cannot run them) and reports requirement coverage. Use when the user has an approved ticket and wants the implementation, or when the codegen-orchestrator reaches the code generation stage. Does not write tests or documentation, and does not commit or push.
 ---
 
 # Code Generator
@@ -21,7 +21,7 @@ Turn an approved ticket into working code in the user's existing project. The ti
 2. Read `AGENTS.md` if it exists and follow it. If it points to framework docs inside `node_modules`, read the parts that apply to the ticket (install dependencies first if they are missing and the platform allows it).
 3. Read `package.json` (framework and library versions, scripts), `tsconfig.json` (strictness and the path alias), and the folders under `src/`. Follow the structure and naming that already exist.
 4. Compare the project with the spec's `context.stack` and `conventions`. If they disagree (for example the spec says CSS Modules and the project has Tailwind), stop and ask which is right. Do not re-ask what the project already answers, such as language, framework, alias, or styling.
-5. Work out the branch. All generated code goes on a feature branch named `feature/<Jira key>`, for example `feature/SCRUM-6`, in the repository that contains the project. Take the key from the ticket's `ticket.id`. If it is `TBD` (the ticket was not created in Jira yet), ask the user for the key and never invent one. Never write generated code to `main` or to any other branch. If the repository has uncommitted changes that are not yours, or is on another branch with work in progress, stop and ask before switching.
+5. Work out the branch. All generated code goes on a feature branch named `feature/<Jira key>-<title-slug>`, for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`, in the repository that contains the project. Take the key from the ticket's `ticket.id` and the title from `ticket.title` (the ticket's Summary). The key keeps its Jira spelling (`SCRUM-6`). Build the title slug like this: lowercase, Latin letters and digits only (write accented letters without accents), every run of any other characters becomes a single `-`, and no `-` at the start or the end. If the title is not in Latin script, ask the user for a short English title to use. Show the exact branch name in the plan so the user can change it. If the key is `TBD` (the ticket was not created in Jira yet), ask the user for the key and never invent one. Never write generated code to `main` or to any other branch. If the repository has uncommitted changes that are not yours, or is on another branch with work in progress, stop and ask before switching.
 
 ### Step 2: Check the spec is ready
 Stop and tell the user, without writing any code, if:
@@ -33,7 +33,7 @@ Send the user back to the ticket stage for these. Never fill a gap with a guess.
 
 ### Step 3: Plan (checkpoint 1, mandatory)
 Show the plan from `references/generation-report-template.md` before writing anything:
-- The branch the code will go on (`feature/<Jira key>`) and whether it already exists.
+- The branch the code will go on (`feature/<Jira key>-<title-slug>`) and whether it already exists.
 - Every file to create or modify, with its purpose and the requirement IDs (REQ-n) it covers. The files come from `deliverables.files`. Add a file that the spec does not list only if the code cannot work without it, and mark it clearly as an addition.
 - For each component: Server or Client Component, and why.
 - The CSS blocks you will create (BEM).

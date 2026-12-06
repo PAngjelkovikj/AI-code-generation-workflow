@@ -8,7 +8,7 @@ Use these two formats at the two checkpoints of the code generation stage. Keep 
 CODE GENERATION PLAN
 Ticket: <key and title>
 Project: <folder> (<framework and version>, <language>, <styling>, alias <alias>)
-Branch: feature/<Jira key> (<new, from main | already exists>) - all generated code goes here, nothing on main
+Branch: feature/<Jira key>-<title-slug> (<new, from main | already exists>) - all generated code goes here, nothing on main
 
 Files
 | # | Path | Action | Purpose | Covers |
@@ -34,7 +34,7 @@ Approve this plan, or tell me what to change.
 ```
 CODE GENERATION REPORT
 Ticket: <key and title>
-Branch: feature/<Jira key> (<not committed yet | committed, not pushed | pushed>)
+Branch: feature/<Jira key>-<title-slug> (<not committed yet | committed, not pushed | pushed>)
 
 Files changed
 - created: <path>
@@ -66,6 +66,6 @@ Approve this result, or tell me what to change.
 
 Rules for both:
 - A check that was not run is reported as "not run here", never as passed. A result the user reported is labeled as reported by the user, and a result read from the repository's automatic run as CI.
-- Generated code is never on `main`. The branch is always `feature/<Jira key>`.
+- Generated code is never on `main`. The branch is always `feature/<Jira key>-<title-slug>`.
 - Every REQ-n in the spec appears in the coverage table.
 - No file outside the plan appears in "Files changed".

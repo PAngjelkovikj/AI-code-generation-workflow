@@ -113,7 +113,7 @@ This part is only for the code stage. You can skip it if you only want tickets.
 **What happens**
 1. The workflow asks where the project is.
 2. It reads the project and shows you a plan: which files it will write, and what each one is for. Nothing is written until you approve the plan.
-3. It saves all new code on its own branch, named after the Jira ticket (for example `feature/SCRUM-6`). Your main branch is never touched. It then writes the files and shows you a report. For every requirement in the ticket, the report names the file that implements it.
+3. It saves all new code on its own branch, named after the Jira ticket (for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`). Your main branch is never touched. It then writes the files and shows you a report. For every requirement in the ticket, the report names the file that implements it.
 4. It checks the code with two commands, `lint` and `build`. If the AI can run them itself, it does. Many cloud environments cannot, and then the checks run automatically on GitHub once you approve saving the work to a branch (see below).
 5. You approve the result, or ask for changes.
 
@@ -127,7 +127,7 @@ Some setups let the AI read the result itself, and then it only asks you to conf
 
 **Running the two checks yourself (alternative)**
 If you prefer, or the workflow is not available, the AI gives you the exact commands to run on your own computer:
-1. Get the new files onto your computer: update your local copy (in GitHub Desktop, choose **Fetch origin** and switch to the ticket branch; in a terminal, run `git fetch` and `git switch feature/SCRUM-6`, using your ticket key).
+1. Get the new files onto your computer: update your local copy (in GitHub Desktop, choose **Fetch origin** and switch to the ticket branch; in a terminal, run `git fetch` and `git switch feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`, using your ticket key).
 2. Open a terminal in the project folder. On Windows, open the folder in File Explorer, click the address bar, type `cmd` and press Enter. On a Mac, right-click the folder and choose **New Terminal at Folder**.
 3. Type each command from the AI and press Enter. They look like this:
    ```

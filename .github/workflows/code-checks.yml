@@ -1,7 +1,9 @@
 # Runs the project's own checks (lint and build) on every feature branch.
 #
 # The code-generator skill puts all generated code on a branch named
-# feature/<JIRA-KEY> (for example feature/SCRUM-6). Pushing that branch starts
+# feature/<JIRA-KEY>-<title-slug> (for example
+# feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react).
+# Pushing that branch starts
 # this workflow, so the checks run without anyone installing Node.js locally.
 # Read the result under the Actions tab on GitHub, or on the branch's pull request.
 #
@@ -10,13 +12,14 @@
 
 name: Code checks
 
+# There is deliberately no path filter. The check is meant to be a required
+# status check on main, and a required check that is skipped (for example on a
+# branch that only changes documentation) would leave the pull request waiting
+# for a result that never arrives.
 on:
   push:
     branches:
       - "feature/**"
-    paths:
-      - "Code/**"
-      - ".github/workflows/code-checks.yml"
   workflow_dispatch:
 
 concurrency:

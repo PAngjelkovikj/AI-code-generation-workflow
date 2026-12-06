@@ -16,11 +16,11 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 | Skill | Role | Status | Version |
 |-------|------|--------|---------|
-| `codegen-orchestrator` | Governs the workflow | Created | 1.6 |
+| `codegen-orchestrator` | Governs the workflow | Created | 1.6.1 |
 | `design-analyzer` | Stage 1 (optional): Miro or images to design summary | Created | 1.1 |
 | `figma-design-analyzer` | Stage 1 (optional): Figma design to design summary | Created, tested on one live frame | 1.1 |
 | `ticket-writer` | Stage 2: requirements to ticket | Created | 1.3.1 |
-| `code-generator` | Stage 3 (optional): approved ticket to code in an existing project | Created, not yet run on a ticket | 1.0 |
+| `code-generator` | Stage 3 (optional): approved ticket to code in an existing project | Created, not yet run on a ticket | 1.1 |
 | (future stages) | Tests, documentation | Not yet defined | - |
 
 ---
@@ -46,7 +46,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 - Passes the approved design summary to `ticket-writer` unchanged.
 - Runs a connector setup once at the start (see below), then asks whether to connect to Jira or deliver manually. The user can switch at any time.
 - After the ticket is approved and delivered, asks whether to continue to code generation (stage 3, optional). If not, stage 3 is `skipped` with the reason "ticket only". If yes, it asks where the existing project is and does not start while the ticket has open questions. It passes the approved ticket (both parts, with the Jira key) and the design summary to `code-generator` unchanged.
-- Stage 3 is not approved while lint and build are unconfirmed, unless the user explicitly accepts unchecked code. The state block records which case applies. Generated code goes on a branch named `feature/<Jira key>` (for example `feature/SCRUM-6`), never on `main`, and is never committed or pushed without the user's approval.
+- Stage 3 is not approved while lint and build are unconfirmed, unless the user explicitly accepts unchecked code. The state block records which case applies. Generated code goes on a branch named `feature/<Jira key>-<title-slug>` (for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`), never on `main`, and is never committed or pushed without the user's approval.
 
 **Connector setup.** Before anything else the orchestrator asks which delivery mode (Jira or manual) and which design tools (Miro, Figma, both, or none) the user wants, and checks only the connectors those answers need. A registry table in `SKILL.md` lists each connector, the skill that uses it, what it is needed for, and the fallback without it (Jira: manual copy; Miro: exported images, PDF, screenshots or text; Figma: exported images, PDF or text). The check is read-only. The orchestrator shows a table of connected and missing connectors and guides the user to connect any missing one: in Claude it searches the connector directory and shows the connect option, and the user signs in themselves; on other platforms it says which integration to add. It never installs anything, never asks for credentials, never blocks the workflow on a connector, and re-checks when the user returns (a new connector may need a new chat to appear). If a design from an unchecked tool turns up later, it checks that connector then. The result is stored in the `Connectors` line of the state block. To support a new connector, add a row to the registry.
 
@@ -177,17 +177,17 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 **Inputs.** The approved ticket (Part 1 and the Part 2 YAML spec), the approved design summary if there is one, and the location of an existing project (for example a Next.js app). It does not create projects.
 
-**Outputs.** The files in the plan, written into the project folder on a branch named `feature/<Jira key>`; a report with a requirement coverage table (each REQ-n and the file that implements it); and the lint and build results. Nothing is committed or pushed unless the user approves.
+**Outputs.** The files in the plan, written into the project folder on a branch named `feature/<Jira key>-<title-slug>`; a report with a requirement coverage table (each REQ-n and the file that implements it); and the lint and build results. Nothing is committed or pushed unless the user approves.
 
 **Process.**
-1. Read the project: `AGENTS.md`, `package.json`, `tsconfig.json` and the existing `src/` folders. Compare the project with the spec's stack and ask only when they disagree. Work out the branch `feature/<Jira key>` from the ticket's key (ask for it if the ticket still says `TBD`).
+1. Read the project: `AGENTS.md`, `package.json`, `tsconfig.json` and the existing `src/` folders. Compare the project with the spec's stack and ask only when they disagree. Work out the branch `feature/<Jira key>-<title-slug>` from the ticket's key (ask for it if the ticket still says `TBD`).
 2. Check the spec is ready: no open questions, a file list, nothing missing that the spec depends on. If not, stop and send the user back to the ticket stage.
 3. Checkpoint 1: show the plan (the branch, files with requirement IDs, Server or Client for each component, BEM blocks, new dependencies, what is left out) and wait for approval.
 4. Create the branch from an up-to-date `main`, then write only the planned files, following the Next.js and CSS conventions in the reference files. No tests, no documentation, no unplanned config changes.
 5. Verify with `npm run lint` and `npm run build`. If the environment cannot run them, rely on the repository's automatic checks or hand the exact commands to the user, then fix and repeat (see below).
 6. Checkpoint 2: show the report and wait for approval.
 
-**Branch rule.** All generated code goes on a branch named `feature/<Jira key>` (for example `feature/SCRUM-6`) in the repository that holds the project, created from an up-to-date `main` after the plan is approved. Nothing generated is written to `main` or to another branch. If the ticket has no Jira key yet, the skill asks for it and never invents one. Committing and pushing still need the user's approval. Changes to the workflow's own files under `AI/` are not generated code and are not covered by this rule.
+**Branch rule.** All generated code goes on a branch named `feature/<Jira key>-<title-slug>` (for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`) in the repository that holds the project, created from an up-to-date `main` after the plan is approved. Nothing generated is written to `main` or to another branch. The name is the Jira key as written in Jira, then the ticket title (the ticket's Summary) as lowercase Latin words and digits joined by hyphens, for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`; punctuation is dropped, and for a title that is not in Latin script the skill asks for a short English one. The exact name is shown in the plan so the user can change it. If the ticket has no Jira key yet, the skill asks for it and never invents one. Committing and pushing still need the user's approval. Changes to the workflow's own files under `AI/` are not generated code and are not covered by this rule.
 
 **Handling lint and build when they cannot be run.** Cloud workspaces often block package installs, so the skill has three routes, used in this order. (1) Run the checks itself when a shell with the project's dependencies is available (for example Claude Code, or a shell on the user's computer). (2) Otherwise use the repository's automatic checks: the GitHub Actions workflow `.github/workflows/code-checks.yml` runs `npm ci`, `npm run lint` and `npm run build` for `Code/thesis-poc` on every push to a `feature/**` branch. With the user's approval the skill commits and pushes the ticket branch, reads the run's result if it has GitHub access, or asks the user to say "green" or paste the failing log, fixes, and repeats. (3) Or hand the exact commands to the user to run locally and ask for the output. The report labels the checks "not run here" until a result arrives, then "CI" or "reported by the user", and the stage is not finished while they are unconfirmed unless the user explicitly accepts unchecked code.
 
@@ -225,6 +225,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 | Date | Change |
 |------|--------|
+| 2026-12-06 | `code-generator` 1.1: the feature branch is named `feature/<Jira key>-<title-slug>` (the key plus the ticket title in lowercase words joined by hyphens, for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`) instead of `feature/<Jira key>`, with the slug rules and the exact name shown in the plan. `codegen-orchestrator` 1.6.1: wording and examples follow the new branch name. The checks workflow `.github/workflows/code-checks.yml` now runs on every push to a `feature/**` branch with no path filter, so that it can be a required status check on `main` (a skipped required check would leave a pull request waiting) |
 | 2026-12-06 | Added `code-generator` 1.0 (stage 3, optional: approved ticket to code in an existing project, with a plan checkpoint, Next.js and BEM reference rules, lint and build checks and a hand-off when they cannot be run). `codegen-orchestrator` 1.6: registers stage 3, asks whether to continue to code generation and where the project is, stage 3 block in the state template, new handoff and avoid rules. Added `BEST-PRACTICES.md` (practices per skill with reasons and sources, for the thesis). `INSTALLATION.md` and the README cover the fifth skill and how to run the checks. Generated code always goes on a `feature/<Jira key>` branch. Added the GitHub Actions workflow `.github/workflows/code-checks.yml` (lint and build of `Code/thesis-poc` on every push to a `feature/**` branch) |
 | 2026-12-03 | Created `codegen-orchestrator` 1.0 and `ticket-writer` 1.0 |
 | 2026-12-03 | Moved skills, docs and scripts under `AI/`; added empty `Code/` folder for generated code |

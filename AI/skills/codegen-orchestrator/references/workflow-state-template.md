@@ -28,7 +28,7 @@ Stage 2 - Requirements to ticket (ticket-writer): <status>
 
 Stage 3 - Code generation (code-generator, optional): <status>
   Project: <folder or repository, or "not set">
-  Branch: <feature/<Jira key>, or "not set">
+  Branch: <feature/<Jira key>-<title-slug>, or "not set">
   Plan: <approved | pending>
   Approved output: <files created or changed, or "none yet">
   Checks: <lint and build: passed | failed | not run here (waiting for CI or for the user) | passed or failed (CI) | reported by the user | accepted unchecked>
@@ -77,13 +77,13 @@ Next action: User to answer the open question and approve or request changes to 
 ```
 Stage 3 - Code generation (code-generator, optional): awaiting approval
   Project: Code/thesis-poc (Next.js, TypeScript, CSS Modules)
-  Branch: feature/PWD-12 (pushed with the user's approval)
+  Branch: feature/PWD-12-allow-users-to-reset-their-password-by-email (pushed with the user's approval)
   Plan: approved
   Approved output: none yet (5 files written, not yet approved)
   Checks: not run here (waiting for the GitHub Actions run on the branch)
   Open questions: none
 
-Next action: User checks the GitHub Actions run for feature/PWD-12 and says it is green or pastes the failing log.
+Next action: User checks the GitHub Actions run for feature/PWD-12-allow-users-to-reset-their-password-by-email and says it is green or pastes the failing log.
 ```
 
 ## Example (manual mode, no design)
