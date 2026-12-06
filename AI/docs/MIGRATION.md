@@ -44,7 +44,7 @@ Every change to a skill must update this file and the version table and change l
 
 ### 1.6 (from 1.5)
 
-Commit: filled in by the next commit. Date: 2026-12-06.
+Commit: `3929ce5`. Date: 2026-12-06.
 
 **Added**
 - Stage 3, code generation (`code-generator`), in the stage registry. It is optional: after the ticket is approved and delivered, the orchestrator asks whether to continue. If the user wants the ticket only, the stage is `skipped` with the reason "ticket only".
@@ -248,7 +248,7 @@ Initial release. Turns requirements and designs into a Jira-ready ticket with a 
 
 ### 1.0
 
-Commit: filled in by the next commit. Date: 2026-12-06.
+Commit: `3929ce5`. Date: 2026-12-06.
 
 Initial release. Stage 3 (optional) of the workflow. Turns an approved ticket into code in an existing project.
 
