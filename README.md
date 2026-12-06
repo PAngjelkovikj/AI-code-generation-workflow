@@ -24,7 +24,7 @@ AI/
   dist/                     generated ZIPs (not tracked by git)
 Code/                       the code the workflow generates (one feature/<Jira key>-<title-slug> branch per ticket)
 .github/workflows/
-  code-checks.yml           runs lint and build on every push to a feature/** branch
+  code-checks.yml           runs lint and build on every push to a feature/** branch (skipped, and green, when nothing under Code/ changed)
 ```
 
 ## Requirements
