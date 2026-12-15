@@ -1,4 +1,9 @@
-# Runs the project's own checks (lint and build) on every feature branch.
+# Runs the project's own checks (lint, component tests, build and browser
+# tests) on every feature branch.
+#
+# The job keeps the name "Lint and build (Code/thesis-poc)" because that name
+# is the required status check on main. Renaming it means changing the branch
+# protection rule too.
 #
 # The code-generator skill puts all generated code on a branch named
 # feature/<JIRA-KEY>-<title-slug> (for example
@@ -40,7 +45,7 @@ jobs:
   lint-and-build:
     name: Lint and build (Code/thesis-poc)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: Code/thesis-poc
@@ -79,6 +84,29 @@ jobs:
         if: steps.changes.outputs.code_changed == 'true'
         run: npm run lint
 
+      - name: Component tests (Vitest)
+        if: steps.changes.outputs.code_changed == 'true'
+        run: npm test
+
       - name: Build
         if: steps.changes.outputs.code_changed == 'true'
         run: npm run build
+
+      - name: Install the browser for Playwright
+        if: steps.changes.outputs.code_changed == 'true'
+        run: npx playwright install --with-deps chromium
+
+      # In CI Playwright builds and starts the production server itself
+      # (see playwright.config.ts), so the app is built a second time here.
+      - name: Browser tests (Playwright)
+        if: steps.changes.outputs.code_changed == 'true'
+        run: npm run test:e2e
+
+      - name: Keep the Playwright report when the browser tests fail
+        if: failure() && steps.changes.outputs.code_changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: Code/thesis-poc/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
