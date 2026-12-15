@@ -4,9 +4,9 @@ This guide is for people who are not technical. You do not need to write code or
 
 ## What you are setting up
 
-The workflow is a small set of instruction files, called skills. An AI assistant reads them and then follows them. You give it your requirements (and, if you have one, a design). It asks you questions, writes a ticket, and stops for your approval at every step. It never creates anything in Jira until you approve the exact content. If you want, it then writes the code for the ticket in a project you already have, again stopping for your approval.
+The workflow is a small set of instruction files, called skills. An AI assistant reads them and then follows them. You give it your requirements (and, if you have one, a design). It asks you questions, writes a ticket, and stops for your approval at every step. It never creates anything in Jira until you approve the exact content. If you want, it then writes the tests for the ticket first and then the code that has to pass them, in a project you already have, again stopping for your approval.
 
-There are five skills:
+There are six skills:
 
 | Skill | What it does | Needed? |
 |-------|--------------|---------|
@@ -14,9 +14,10 @@ There are five skills:
 | `ticket-writer` | Turns your requirements into a ticket | Yes, always |
 | `design-analyzer` | Reads a design from Miro, or from pictures | Only if you have a Miro design or pictures |
 | `figma-design-analyzer` | Reads a design from Figma | Only if you have a Figma design |
-| `code-generator` | Writes the code for an approved ticket in your existing project | Only if you want the code, not just the ticket |
+| `test-writer` | Writes the automated tests for an approved ticket, before the code | Only if you want tests (a ticket can say it needs none) |
+| `code-generator` | Writes the code for an approved ticket in your existing project, so that the tests pass | Only if you want the code, not just the ticket |
 
-If you are unsure, install all five. Skills you do not use do no harm.
+If you are unsure, install all six. Skills you do not use do no harm.
 
 ## Before you start
 
@@ -25,7 +26,7 @@ You need:
 - A computer to download and upload files. Installing is easiest on a computer, not a phone.
 - Optional: a Jira account if you want tickets created for you. Without it, the workflow gives you text to copy into Jira yourself.
 - Optional: a Miro or Figma account if your designs live there.
-- Optional, only for code generation: an existing project in a GitHub repository (the workflow does not create one). The two code checks run on GitHub, or on your computer if you install Node.js (see Part 3).
+- Optional, only for tests and code generation: an existing project in a GitHub repository, with its test tools already set up (the workflow does not create a project or install its test tools). The checks run on GitHub, or on your computer if you install Node.js (see Part 3).
 
 You do not need any of the optional items to try the workflow.
 
@@ -34,7 +35,7 @@ You do not need any of the optional items to try the workflow.
 1. Open the project page on GitHub: https://github.com/PAngjelkovikj/AI-code-generation-workflow
 2. Click the green **Code** button, then **Download ZIP**.
 3. Open the downloaded file and extract it (on Windows right-click, **Extract All**; on a Mac, double-click it).
-4. Open the extracted folder, then open `AI`, then `skills`. You will see five folders: `code-generator`, `codegen-orchestrator`, `design-analyzer`, `figma-design-analyzer` and `ticket-writer`.
+4. Open the extracted folder, then open `AI`, then `skills`. You will see six folders: `code-generator`, `codegen-orchestrator`, `design-analyzer`, `figma-design-analyzer`, `test-writer` and `ticket-writer`.
 
 ## Part 2: Install in Claude
 
@@ -46,11 +47,11 @@ Claude needs each skill as its own ZIP file.
    - **Windows:** choose **Send to**, then **Compressed (zipped) folder**.
    - **Mac:** choose **Compress "codegen-orchestrator"**.
 2. You now have `codegen-orchestrator.zip` next to the folder.
-3. Repeat for `ticket-writer`, `design-analyzer`, `figma-design-analyzer` and `code-generator`.
+3. Repeat for `ticket-writer`, `design-analyzer`, `figma-design-analyzer`, `test-writer` and `code-generator`.
 
 Check: if you open one of the ZIP files, you should see the skill's folder, and inside it a file called `SKILL.md`. If you see the files directly without the folder, zip the folder again by right-clicking the folder itself, not the files inside it.
 
-(If you are comfortable with a terminal, run `python3 AI/scripts/package.py` from the project folder instead. It checks the skills and creates the five ZIP files in `AI/dist`.)
+(If you are comfortable with a terminal, run `python3 AI/scripts/package.py` from the project folder instead. It checks the skills and creates the six ZIP files in `AI/dist`.)
 
 ### Step 2: Turn on the setting Claude needs
 
@@ -64,10 +65,10 @@ If you use a Team or Enterprise plan, an owner of your organization has to turn 
 
 1. Go to **Customize**, then **Skills** (or open claude.ai/customize/skills).
 2. Click the **+** button, then **+ Create skill**, then **Upload a skill**.
-3. Choose one ZIP file. Repeat for each of the five.
+3. Choose one ZIP file. Repeat for each of the six.
 4. Make sure the switch next to each skill is on.
 
-Start with `codegen-orchestrator` and `ticket-writer`. Add the two design skills if you need them, and `code-generator` if you want code.
+Start with `codegen-orchestrator` and `ticket-writer`. Add the two design skills if you need them, and `test-writer` and `code-generator` if you want tests and code.
 
 ### Step 4: Connect your tools (optional)
 
@@ -93,7 +94,7 @@ For Jira, the workflow also checks that your board has these four statuses: To D
    - If there is a design, it reads it and shows you a summary. You approve it or ask for changes.
    - It asks a few questions about your requirements, then shows you the ticket. You approve it or ask for changes.
    - It shows what it is about to create in Jira (or the text to copy). It creates nothing until you say yes.
-   - It asks whether you want the code too. If you only want the ticket, say so and the workflow ends here. If you want code, see Part 3.
+   - It asks whether you want tests and code too. If you only want the ticket, say so and the workflow ends here. If you want them, see Part 3.
 4. To approve, write "approved" (or "yes, go ahead"). To change something, say what to change.
 
 Tips:
@@ -101,32 +102,33 @@ Tips:
 - If you have no design, just say so. That stage is skipped.
 - If an answer is unclear, the workflow asks. It does not guess.
 
-## Part 3: Generating code (optional)
+## Part 3: Generating tests and code (optional)
 
-This part is only for the code stage. You can skip it if you only want tickets.
+This part is only for the test and code stages. You can skip it if you only want tickets. The order is tests first: the tests are written from the approved ticket, and then the code is written to make them pass.
 
 **What you need**
-- An existing project. The workflow writes code into a project that is already set up (for example a Next.js app). It does not create one. If you do not have one, ask a developer to create it once, using the technology your ticket names.
+- An existing project. The workflow writes tests and code into a project that is already set up (for example a Next.js app). It does not create one. If you do not have one, ask a developer to create it once, using the technology your ticket names. The project also needs its test tools (Vitest and Playwright in this repository's project). A developer sets them up once, as a separate change. If they are missing, the test stage tells you and stops.
 - A place where the AI can reach the project. In Claude Code, the project folder is the folder you opened. In a normal Claude chat, the project has to be available to Claude (for example as a connected GitHub repository, or attached files). If it cannot reach it, it tells you.
-- Node.js installed on your computer, to run the two checks below. Download it from nodejs.org if you do not have it.
+- Node.js 24 (version 24.15 or later) installed on your computer, to run the checks below. Download it from nodejs.org if you do not have it. The project's `.nvmrc` file names the version.
 
 **What happens**
 1. The workflow asks where the project is.
-2. It reads the project and shows you a plan: which files it will write, and what each one is for. Nothing is written until you approve the plan.
-3. For every new interface component, it adds the component to the project's **Component Catalog** page (at `/component-catalog` when you run the project) and asks you whether the component should also get a page of its own, at `/component-catalog/<component-name>`. You answer yes or no.
-4. It saves all new code on its own branch, named after the Jira ticket (for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`). Your main branch is never touched. It then writes the files and shows you a report. For every requirement in the ticket, the report names the file that implements it.
-5. It checks the code with two commands, `lint` and `build`. If the AI can run them itself, it does. Many cloud environments cannot, and then the checks run automatically on GitHub once you approve saving the work to a branch (see below).
-6. You approve the result, or ask for changes.
+2. **Tests first (stage 3).** It reads the project and your ticket, and shows you a test plan: for every acceptance criterion in the ticket, which test checks it, or that it needs a manual check (for example, whether the design matches). Nothing is written until you approve the plan. It then writes only test files on the ticket's branch and shows you a report. These tests cannot pass yet, because the code does not exist; the report says so. If the ticket says it needs no tests, this step is skipped.
+3. **Code (stage 4).** It shows a second plan, now for the code: which files it will write and what each one is for, and which tests they must satisfy. The code stage never edits the tests. If it thinks a test is wrong, it tells you.
+4. For every new interface component, it adds the component to the project's **Component Catalog** page (at `/component-catalog` when you run the project) and asks you whether the component should also get a page of its own, at `/component-catalog/<component-name>`. You answer yes or no.
+5. It saves the tests and the code on one branch, named after the Jira ticket (for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`). Your main branch is never touched. After the code is written, the report names, for every requirement in the ticket, the file that implements it, and shows the test results.
+6. It checks the work with the project's commands: the component tests (`npm test`), the browser tests (`npm run test:e2e`), `lint` and `build`. If the AI can run them itself, it does. Many cloud environments cannot, and then the checks run automatically on GitHub once you approve saving the work to a branch (see below).
+7. You approve the result, or ask for changes.
 
 **The automatic checks on GitHub (no setup on your computer)**
 The repository contains a workflow that runs the project's checks on every branch whose name starts with `feature/`: lint, the component tests, the build and the browser tests. When the AI cannot run the checks, it asks whether it may save its work to the ticket branch on GitHub. Say yes, and GitHub starts the checks by itself. (A branch that changes nothing under `Code/`, such as one for the skills or docs, finishes the check in seconds without running lint or build, and shows green.)
-1. Open the repository on GitHub and click the **Actions** tab. The run for your branch appears at the top: a green tick means both checks passed, a red cross means something failed. (GitHub Actions has to be switched on for the repository; it is by default.)
-2. Tell the AI "it is green". If it is red, open the run, open the step that failed (Lint or Build), copy the text of the error and paste it into the chat.
+1. Open the repository on GitHub and click the **Actions** tab. The run for your branch appears at the top: a green tick means all the checks passed, a red cross means something failed. (GitHub Actions has to be switched on for the repository; it is by default.)
+2. Tell the AI "it is green". If it is red, open the run, open the step that failed (Lint, a test step or Build), copy the text of the error and paste it into the chat.
 3. The AI fixes the code, asks before saving the fix to the branch, and the checks run again.
 
 Some setups let the AI read the result itself, and then it only asks you to confirm.
 
-**Running the two checks yourself (alternative)**
+**Running the checks yourself (alternative)**
 If you prefer, or the workflow is not available, the AI gives you the exact commands to run on your own computer:
 1. Get the new files onto your computer: update your local copy (in GitHub Desktop, choose **Fetch origin** and switch to the ticket branch; in a terminal, run `git fetch` and `git switch feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`, using your ticket key).
 2. Open a terminal in the project folder. On Windows, open the folder in File Explorer, click the address bar, type `cmd` and press Enter. On a Mac, right-click the folder and choose **New Terminal at Folder**.
@@ -134,9 +136,11 @@ If you prefer, or the workflow is not available, the AI gives you the exact comm
    ```
    npm install
    npm run lint
+   npm test
    npm run build
+   npm run test:e2e
    ```
-   To also run the tests (the first time, install the test browser with `npx playwright install chromium`): `npm test` for the component tests and `npm run test:e2e` for the browser tests.
+   The first time, install the test browser with `npx playwright install chromium`. `npm test` runs the component tests and `npm run test:e2e` runs the browser tests.
    (`npm install` is only needed the first time or when the AI says so.)
 4. If everything finishes without errors, tell the AI "both passed".
 5. If there are errors, copy the whole text of the error and paste it into the chat. The AI fixes the code and tells you what changed. Repeat the checks.
@@ -151,7 +155,7 @@ The skills are plain text files, so other assistants can use them too. What diff
 
 ### Claude Code (for developers)
 
-Copy the five skill folders from `AI/skills` into the `.claude/skills` folder in your home directory (or into `.claude/skills` inside a project to share them with a team). They load on their own, and you can also type `/codegen-orchestrator`. If you are signed in to Claude Code with the same account as claude.ai, skills you turned on in Claude also appear there.
+Copy the six skill folders from `AI/skills` into the `.claude/skills` folder in your home directory (or into `.claude/skills` inside a project to share them with a team). They load on their own, and you can also type `/codegen-orchestrator`. If you are signed in to Claude Code with the same account as claude.ai, skills you turned on in Claude also appear there.
 
 ### ChatGPT
 
@@ -184,6 +188,9 @@ Pasting is slower, but the rules and the approval steps work the same way.
 | A connector does not show up | Start a new chat after connecting. Check that you finished the sign-in. |
 | Jira does not work | Choose manual mode and continue. You lose nothing. |
 | The workflow says a board status is missing | Add or rename the status in Jira (To Do, In Progress, In Test, Done), then ask it to check again. |
+| The test stage says the project has no test setup | A developer sets up the project's test tools once (Vitest and Playwright in this repository's project), as a separate change. The workflow does not install them. |
+| The tests fail before any code exists | This is expected in the test-first order. The code stage then writes code that makes them pass. |
+| A test or install fails on your computer but passes on GitHub | Check your Node version with `node -v`. The project needs Node 24.15 or later (see the `.nvmrc` file). |
 | Figma or Miro cannot be read | Give pictures, a PDF or a text description instead. For Figma, check that your account can open the file. |
 
 ## Staying safe

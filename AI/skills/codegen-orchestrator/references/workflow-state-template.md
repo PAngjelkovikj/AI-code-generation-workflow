@@ -26,12 +26,22 @@ Stage 2 - Requirements to ticket (ticket-writer): <status>
   Jira key: <key and link, "pending", or "n/a">
   Open questions: <list, or "none">
 
-Stage 3 - Code generation (code-generator, optional): <status>
+Stage 3 - Test writing (test-writer, optional): <status>
   Project: <folder or repository, or "not set">
   Branch: <feature/<Jira key>-<title-slug>, or "not set">
   Plan: <approved | pending>
+  Approved output: <test files and the acceptance criteria coverage (tests and manual checks), or "none yet">
+  Checks: tests not run, expected to fail until stage 4
+  Skipped because: <reason, only if skipped, for example "ticket says tests none" or "ticket only">
+  Open questions: <list, or "none">
+
+Stage 4 - Code generation (code-generator, optional): <status>
+  Project: <folder or repository, or "not set">
+  Branch: <feature/<Jira key>-<title-slug>, or "not set">
+  Plan: <approved | pending>
+  Tests from stage 3: <n tests, or "none: stage 3 skipped">
   Approved output: <files created or changed, or "none yet">
-  Checks: <lint and build: passed | failed | not run here (waiting for CI or for the user) | passed or failed (CI) | reported by the user | accepted unchecked>
+  Checks: <tests, lint and build: passed | failed | not run here (waiting for CI or for the user) | passed or failed (CI) | reported by the user | accepted unchecked>
   Skipped because: <reason, only if skipped, for example "ticket only">
   Open questions: <list, or "none">
 
@@ -61,7 +71,7 @@ Stage 2 - Requirements to ticket (ticket-writer): awaiting approval
   Jira key: pending
   Open questions: Should reset links expire after 15 or 60 minutes?
 
-Stage 3 - Code generation (code-generator, optional): pending
+Stage 3 - Test writing (test-writer, optional): pending
   Project: not set
   Branch: not set
   Plan: pending
@@ -69,21 +79,39 @@ Stage 3 - Code generation (code-generator, optional): pending
   Checks: n/a
   Open questions: none
 
+Stage 4 - Code generation (code-generator, optional): pending
+  Project: not set
+  Branch: not set
+  Plan: pending
+  Tests from stage 3: none yet
+  Approved output: none yet
+  Checks: n/a
+  Open questions: none
+
 Next action: User to answer the open question and approve or request changes to the ticket draft.
 ```
 
-## Example (stage 3 waiting for the user to run the checks)
+## Example (stage 3 approved, stage 4 waiting for the checks)
 
 ```
-Stage 3 - Code generation (code-generator, optional): awaiting approval
+Stage 3 - Test writing (test-writer, optional): approved
+  Project: Code/thesis-poc (Next.js, TypeScript, Vitest and Playwright)
+  Branch: feature/PWD-12-allow-users-to-reset-their-password-by-email
+  Plan: approved
+  Approved output: 2 test files; 9 of 10 acceptance criteria have tests, AC-8 is a manual check
+  Checks: tests not run, expected to fail until stage 4
+  Open questions: none
+
+Stage 4 - Code generation (code-generator, optional): awaiting approval
   Project: Code/thesis-poc (Next.js, TypeScript, CSS Modules)
   Branch: feature/PWD-12-allow-users-to-reset-their-password-by-email (pushed with the user's approval)
   Plan: approved
+  Tests from stage 3: 14 tests
   Approved output: none yet (5 files written, not yet approved)
   Checks: not run here (waiting for the GitHub Actions run on the branch)
   Open questions: none
 
-Next action: User checks the GitHub Actions run for feature/PWD-12-allow-users-to-reset-their-password-by-email and says it is green or pastes the failing log.
+Next action: User checks the GitHub Actions run (tests, lint and build) for feature/PWD-12-allow-users-to-reset-their-password-by-email and says it is green or pastes the failing log.
 ```
 
 ## Example (manual mode, no design)
@@ -108,7 +136,13 @@ Stage 2 - Requirements to ticket (ticket-writer): approved
   Jira key: pending (user will paste it back after creating the issue)
   Open questions: none
 
-Stage 3 - Code generation (code-generator, optional): skipped
+Stage 3 - Test writing (test-writer, optional): skipped
+  Project: n/a
+  Branch: n/a
+  Skipped because: ticket only
+  Open questions: none
+
+Stage 4 - Code generation (code-generator, optional): skipped
   Project: n/a
   Branch: n/a
   Skipped because: ticket only

@@ -16,21 +16,22 @@ Every change to a skill must update this file and the version table and change l
 
 ## Compatibility
 
-| Orchestrator | ticket-writer | design-analyzer | figma-design-analyzer | code-generator | Notes |
-|--------------|---------------|-----------------|-----------------------|----------------|-------|
-| 1.6.1 | 1.3.1 | 1.1 | 1.1 | 1.2 | Current. |
-| 1.6.1 | 1.3.1 | 1.1 | 1.1 | 1.1 | Superseded by code-generator 1.2. |
-| 1.6 | 1.3.1 | 1.1 | 1.1 | 1.0 | Superseded by orchestrator 1.6.1 and code-generator 1.1. |
-| 1.5 | 1.3.1 | 1.1 | 1.1 | not available | Superseded by orchestrator 1.6. Works for tickets only. |
-| 1.4 | 1.3.1 | 1.1 | 1.1 | not available | Superseded by orchestrator 1.5. |
-| 1.4 | 1.3 | 1.1 | 1.1 | not available | Superseded by ticket-writer 1.3.1. |
-| 1.4 | 1.3 | 1.1 | 1.0 | not available | Superseded by figma-design-analyzer 1.1. |
-| 1.4 | 1.2 | 1.1 | 1.0 | not available | Superseded by ticket-writer 1.3. |
-| 1.3 | 1.2 | 1.1 | not available | not available | Superseded by orchestrator 1.4. |
-| 1.3 | 1.1 | 1.0 | not available | not available | Superseded by ticket-writer 1.2 and design-analyzer 1.1. |
-| 1.2 | 1.0 | not available | not available | not available | Superseded by orchestrator 1.3. |
-| 1.1 | 1.0 | not available | not available | not available | Superseded by orchestrator 1.2. |
-| 1.0 | 1.0 | not available | not available | not available | Superseded by orchestrator 1.1. |
+| Orchestrator | ticket-writer | design-analyzer | figma-design-analyzer | test-writer | code-generator | Notes |
+|--------------|---------------|-----------------|-----------------------|-------------|----------------|-------|
+| 1.7 | 1.3.1 | 1.1 | 1.1 | 1.0 | 1.3 | Current. Tests first. |
+| 1.6.1 | 1.3.1 | 1.1 | 1.1 | not available | 1.2 | Superseded by orchestrator 1.7. Works without the test stage. |
+| 1.6.1 | 1.3.1 | 1.1 | 1.1 | not available | 1.1 | Superseded by code-generator 1.2. |
+| 1.6 | 1.3.1 | 1.1 | 1.1 | not available | 1.0 | Superseded by orchestrator 1.6.1 and code-generator 1.1. |
+| 1.5 | 1.3.1 | 1.1 | 1.1 | not available | not available | Superseded by orchestrator 1.6. Works for tickets only. |
+| 1.4 | 1.3.1 | 1.1 | 1.1 | not available | not available | Superseded by orchestrator 1.5. |
+| 1.4 | 1.3 | 1.1 | 1.1 | not available | not available | Superseded by ticket-writer 1.3.1. |
+| 1.4 | 1.3 | 1.1 | 1.0 | not available | not available | Superseded by figma-design-analyzer 1.1. |
+| 1.4 | 1.2 | 1.1 | 1.0 | not available | not available | Superseded by ticket-writer 1.3. |
+| 1.3 | 1.2 | 1.1 | not available | not available | not available | Superseded by orchestrator 1.4. |
+| 1.3 | 1.1 | 1.0 | not available | not available | not available | Superseded by ticket-writer 1.2 and design-analyzer 1.1. |
+| 1.2 | 1.0 | not available | not available | not available | not available | Superseded by orchestrator 1.3. |
+| 1.1 | 1.0 | not available | not available | not available | not available | Superseded by orchestrator 1.2. |
+| 1.0 | 1.0 | not available | not available | not available | not available | Superseded by orchestrator 1.1. |
 
 ## How to upgrade a skill
 
@@ -43,6 +44,27 @@ Every change to a skill must update this file and the version table and change l
 ---
 
 ## codegen-orchestrator
+
+### 1.7 (from 1.6.1)
+
+Pull request: #TBD. Date: 2026-12-16.
+
+**Added**
+- Stage 3, test writing (`test-writer`, optional): tests are written from the approved ticket before any code exists (test first). "Starting stage 3" asks whether to continue to tests and code, skips the stage when the spec says `tests: none`, and stops when the project has no test setup (the setup is a separate change made with the owner's approval).
+- "Starting stage 4" and "Stage 3 checks": the approved tests go to the code generator, which never edits them; a test that contradicts the ticket sends the user back to stage 3.
+- The state template has a stage 3 block (test writing) and a stage 4 block (code generation) with a `Tests from stage 3` line.
+- Handoff rules: the ticket goes to `test-writer`; the ticket and the approved tests go to `code-generator`. Changing an approved ticket re-opens stage 3 first, and tests are re-approved before the code changes.
+- New "What to avoid" entries: tests written outside stage 3 or from the code, code generator editing tests, setting up the test tools inside the workflow without approval.
+
+**Changed**
+- Code generation is now stage 4 (it was stage 3). The "Stage 3 checks" text moved to "Stage 4 checks" and now covers tests, lint and build.
+- Skill description and registry text mention the test stage.
+
+**Breaking:** No for tickets. The stage numbers in the state block changed. A workflow that is already in progress should be continued with the new block, or started again.
+
+**Action required**
+- Replace the orchestrator with the new version, together with `test-writer` 1.0 and `code-generator` 1.3.
+- The project must have Vitest and Playwright set up (done for `Code/thesis-poc`) for stage 3 to run.
 
 ### 1.6.1 (from 1.6)
 
@@ -258,7 +280,43 @@ Initial release. Turns requirements and designs into a Jira-ready ticket with a 
 
 ---
 
+## test-writer
+
+### 1.0
+
+Pull request: #TBD. Date: 2026-12-16.
+
+**Added**
+- First version. Stage 3 (optional): writes the automated tests for an approved ticket before the code exists. Reads the spec, the project's test setup (Vitest with React Testing Library, and Playwright), maps every acceptance criterion to a test or a stated manual check, shows a plan (checkpoint 1), writes only test files on the ticket's branch, and reports an AC coverage table and the contract for the code generator (checkpoint 2).
+- `references/testing-conventions.md`: spec-first rules, the choice of layer for each AC, traceability, React Testing Library, Vitest and Playwright rules, cases that are usually missed, what the skill must not do, and the project's test-related facts.
+- `references/test-report-template.md`: the plan and report formats.
+
+**Breaking:** Not applicable (new skill).
+
+**Action required**
+- Upload `test-writer.zip` (built by `python3 AI/scripts/package.py`) next to the other skills. Use it with orchestrator 1.7 and `code-generator` 1.3. The project needs Vitest and Playwright set up.
+
 ## code-generator
+
+### 1.3 (from 1.2)
+
+Pull request: #TBD. Date: 2026-12-16.
+
+**Added**
+- The skill is stage 4 and works from the tests written by the `test-writer` stage when that stage ran: it reads the test files and the approved report, lists the tests to satisfy in the plan, and meets the contract the tests set (import paths, export names, props, texts, Component Catalog slug and title).
+- Step 5 runs the project's `npm test` and `npm run test:e2e` (the ones that exist) before the build, and the report shows the test results next to lint and build.
+- Report and plan templates: a "Tests to satisfy" line, and a "Tests from the test stage" check.
+
+**Changed**
+- The skill never writes or edits tests. It must not edit, skip, delete or loosen a test to make it pass, and a test that seems wrong is reported to the user. Before, the skill left the spec's tests as "pending for the tests stage".
+- If the test stage did not run, the skill behaves as before and the report says so.
+- If the test stage ran, the branch already exists with the tests on it, and the skill switches to it.
+- "Left for later stages" names validation and documentation.
+
+**Breaking:** No. Without tests, the skill works as in 1.2.
+
+**Action required**
+- Replace the skill with the new version, together with orchestrator 1.7 and `test-writer` 1.0.
 
 ### 1.2 (from 1.1)
 

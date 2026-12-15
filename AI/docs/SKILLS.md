@@ -7,7 +7,7 @@ Living document for the thesis project "End-to-End AI Workflow for Automated Cod
 The workflow turns technical requirements and designs into generated code and documentation. Each stage is a skill. One orchestrator skill governs all stages, runs them in order, and stops at manual checkpoints where the AI confirms details with the user before moving on.
 
 ```
-User input -> [Orchestrator: connector setup, delivery setup] -> Stage 1: design-analyzer (Miro) or figma-design-analyzer (Figma), optional -> checkpoint -> Stage 2: ticket-writer -> checkpoint -> delivery (Jira or manual) -> Stage 3: code-generator, optional (plan checkpoint, then result checkpoint with lint and build) -> (future stages) -> tests and documentation
+User input -> [Orchestrator: connector setup, delivery setup] -> Stage 1: design-analyzer (Miro) or figma-design-analyzer (Figma), optional -> checkpoint -> Stage 2: ticket-writer -> checkpoint -> delivery (Jira or manual) -> Stage 3: test-writer, optional (tests first: plan checkpoint, then result checkpoint) -> Stage 4: code-generator, optional (plan checkpoint, then result checkpoint with test, lint and build results) -> (future stages) -> validation of the acceptance criteria and documentation
 ```
 
 ### Status
@@ -16,12 +16,13 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 | Skill | Role | Status | Version |
 |-------|------|--------|---------|
-| `codegen-orchestrator` | Governs the workflow | Created | 1.6.1 |
+| `codegen-orchestrator` | Governs the workflow | Created | 1.7 |
 | `design-analyzer` | Stage 1 (optional): Miro or images to design summary | Created | 1.1 |
 | `figma-design-analyzer` | Stage 1 (optional): Figma design to design summary | Created, tested on one live frame | 1.1 |
 | `ticket-writer` | Stage 2: requirements to ticket | Created | 1.3.1 |
-| `code-generator` | Stage 3 (optional): approved ticket to code in an existing project | Created, not yet run on a ticket | 1.2 |
-| (future stages) | Tests, documentation | Not yet defined | - |
+| `test-writer` | Stage 3 (optional): approved ticket to tests, before the code (test first) | Created, not yet run on a ticket | 1.0 |
+| `code-generator` | Stage 4 (optional): approved ticket and tests to code in an existing project | Created, run once on a test ticket (SCRUM-6, branch discarded) | 1.3 |
+| (future stages) | Validation of the acceptance criteria, documentation, Storybook tests | Not yet defined | - |
 
 ---
 
@@ -45,8 +46,8 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 - Picks the stage 1 skill by design source: Figma goes to `figma-design-analyzer`; Miro, images or a pasted description go to `design-analyzer`. It asks where the design lives for every ticket.
 - Passes the approved design summary to `ticket-writer` unchanged.
 - Runs a connector setup once at the start (see below), then asks whether to connect to Jira or deliver manually. The user can switch at any time.
-- After the ticket is approved and delivered, asks whether to continue to code generation (stage 3, optional). If not, stage 3 is `skipped` with the reason "ticket only". If yes, it asks where the existing project is and does not start while the ticket has open questions. It passes the approved ticket (both parts, with the Jira key) and the design summary to `code-generator` unchanged.
-- Stage 3 is not approved while lint and build are unconfirmed, unless the user explicitly accepts unchecked code. The state block records which case applies. Generated code goes on a branch named `feature/<Jira key>-<title-slug>` (for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`), never on `main`, and is never committed or pushed without the user's approval.
+- After the ticket is approved and delivered, asks whether to continue to test writing (stage 3, optional) and code generation (stage 4, optional). If not, both are `skipped` with the reason "ticket only". If yes, it asks where the existing project is and does not start while the ticket has open questions. Tests come first: it passes the approved ticket (both parts, with the Jira key) and the design summary to `test-writer`, and then the same inputs plus the approved tests to `code-generator`, unchanged. If the spec says `tests: none`, stage 3 is skipped. If the project has no test setup, it asks the user to set it up first as a separate change.
+- Stage 3 is approved on a review of the tests against the ticket (tests are expected to fail until the code exists). Stage 4 is not approved while tests, lint and build are unconfirmed, unless the user explicitly accepts unchecked code. The state block records which case applies. Generated code goes on a branch named `feature/<Jira key>-<title-slug>` (for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`), never on `main`, and is never committed or pushed without the user's approval.
 
 **Connector setup.** Before anything else the orchestrator asks which delivery mode (Jira or manual) and which design tools (Miro, Figma, both, or none) the user wants, and checks only the connectors those answers need. A registry table in `SKILL.md` lists each connector, the skill that uses it, what it is needed for, and the fallback without it (Jira: manual copy; Miro: exported images, PDF, screenshots or text; Figma: exported images, PDF or text). The check is read-only. The orchestrator shows a table of connected and missing connectors and guides the user to connect any missing one: in Claude it searches the connector directory and shows the connect option, and the user signs in themselves; on other platforms it says which integration to add. It never installs anything, never asks for credentials, never blocks the workflow on a connector, and re-checks when the user returns (a new connector may need a new chat to appear). If a design from an unchecked tool turns up later, it checks that connector then. The result is stored in the `Connectors` line of the state block. To support a new connector, add a row to the registry.
 
@@ -58,7 +59,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 **Files.**
 - `SKILL.md`: instructions, connector registry and stage registry.
-- `references/workflow-state-template.md`: the state block format (including the `Connectors` line and the stage 3 block) with Jira-mode, manual-mode and waiting-for-checks examples.
+- `references/workflow-state-template.md`: the state block format (including the `Connectors` line and the stage 3 and stage 4 blocks) with Jira-mode, manual-mode and waiting-for-checks examples.
 
 **Best practices.** See `BEST-PRACTICES.md`, section 2.
 
@@ -169,15 +170,53 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 ---
 
-## code-generator (Stage 3, optional)
+## test-writer (Stage 3, optional)
+
+**Role.** Writes the automated tests for an approved ticket before the code exists (test first). The ticket's AI spec says what the software must do; the project says which test tools it uses. The skill maps every acceptance criterion (AC) to a test, or to a stated manual check, and writes only test files.
+
+**Triggers when.** The ticket is approved and the user wants tests written first, or when the orchestrator reaches stage 3. The stage is optional, and it is skipped when the spec says `tests: none`.
+
+**Inputs.** The approved ticket (Part 1 and the Part 2 YAML spec), the approved design summary if there is one, and the location of an existing project that already has its test tools (Vitest with React Testing Library, and Playwright). It does not install packages or create test configuration.
+
+**Outputs.** Test files on the ticket's branch `feature/<Jira key>-<title-slug>` (component tests next to the component as `<Name>.test.tsx`, browser tests in `e2e/`); a report with an AC coverage table (each AC, its layer, the test file and name, or the manual check and its steps); the contract the code generator must meet (import paths, export names, props, exact texts, the Component Catalog slug and title the browser tests rely on); and which tests are expected to fail until the code exists. Nothing is committed or pushed unless the user approves.
+
+**Process.**
+1. Read the project's test setup and the ticket. Stop if the project has no test setup. Work out the branch.
+2. Check the spec is ready: no open questions, `tests` is not `none`, every AC has a measurable expected result, file paths and names are known. Otherwise stop and send the user back to the ticket stage.
+3. Checkpoint 1: show the plan. One row per AC with the decision (test or manual check), the layer, the test file and name, the spec's test ID and scenario; layer changes against the spec's `type`; additions; the contract; dependencies; what the tests cannot check.
+4. Create the branch from an up-to-date `main`, then write only test files, with expected values from the ticket and the AC or scenario ID in each test name.
+5. Check the tests themselves: read them against the ticket, fix lint problems that are not caused by the missing code, and say that the tests were not run.
+6. Checkpoint 2: show the report and wait for approval.
+
+**Design decisions.**
+- Test first: the tests come from the ticket, not from the code. A test written after the code by the same AI tends to describe what the code does, including its mistakes. Research on AI test generators found that tools which treat the code as correct produce tests that pass on buggy code and keep the bugs in place later (see `BEST-PRACTICES.md`, section 6).
+- The tests are the goal of the next stage. The code generator may not edit them; a test that seems wrong goes back to the user and to this stage.
+- The skill never makes a test pass or fail by changing an expectation, and does not add stubs to turn tests green. A red run before the code exists is expected, and the report says so.
+- Each AC gets one explicit decision. What a test cannot judge (design match, contrast) is a manual check with exact steps, never left out.
+- Layer choice: component content goes to Vitest and React Testing Library (jsdom), layout at exact widths, keyboard use and `async` Server Components go to Playwright, because jsdom has no layout engine and the Next.js docs recommend end-to-end tests for `async` Server Components. The reasons are in `DECISIONS.md` (D-2).
+- The skill does not set up the test tools. They are a change to the project and its dependencies, made separately with the owner's approval (`DECISIONS.md`, D-3).
+- Tests and code share one branch and one pull request per ticket.
+
+**Not yet tested.** The skill has not been run on a ticket. SCRUM-6 has `tests: none`, so the first run needs a ticket with tests, or a new ticket.
+
+**Files.**
+- `SKILL.md`: instructions.
+- `references/testing-conventions.md`: rules for the tests (spec-first, layer choice, traceability, Testing Library, Vitest and Playwright rules, cases that are usually missed, what not to do).
+- `references/test-report-template.md`: the plan and report formats.
+
+**Best practices.** See `BEST-PRACTICES.md`, section 6.
+
+---
+
+## code-generator (Stage 4, optional)
 
 **Role.** Turns an approved ticket into code inside an existing project. The ticket's AI spec says what to build; the project says how it is built. The skill writes the code, checks it, and shows exactly what it did.
 
-**Triggers when.** The ticket is approved and the user wants the implementation, or when the orchestrator reaches stage 3. The stage is optional: users who only want tickets skip it.
+**Triggers when.** The ticket is approved and the user wants the implementation, or when the orchestrator reaches stage 4. The stage is optional: users who only want tickets skip it. When the test-writer stage ran, the code generator works from its tests.
 
-**Inputs.** The approved ticket (Part 1 and the Part 2 YAML spec), the approved design summary if there is one, and the location of an existing project (for example a Next.js app). It does not create projects.
+**Inputs.** The approved ticket (Part 1 and the Part 2 YAML spec), the approved design summary if there is one, the tests written by the test-writer stage (the test files on the ticket's branch and the approved report), and the location of an existing project (for example a Next.js app). It does not create projects.
 
-**Outputs.** The files in the plan (including, for every UI component, a new entry in the project's Component Catalog), written into the project folder on a branch named `feature/<Jira key>-<title-slug>`; a report with a requirement coverage table (each REQ-n and the file that implements it); and the lint and build results. Nothing is committed or pushed unless the user approves.
+**Outputs.** The files in the plan (including, for every UI component, a new entry in the project's Component Catalog), written into the project folder on a branch named `feature/<Jira key>-<title-slug>`; a report with a requirement coverage table (each REQ-n and the file that implements it); and the test, lint and build results. Nothing is committed or pushed unless the user approves.
 
 **Process.**
 1. Read the project: `AGENTS.md`, `package.json`, `tsconfig.json` and the existing `src/` folders. Compare the project with the spec's stack and ask only when they disagree. Work out the branch `feature/<Jira key>-<title-slug>` from the ticket's key (ask for it if the ticket still says `TBD`).
@@ -199,10 +238,10 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 - One branch per ticket, named after the Jira key, so every piece of generated code can be reviewed, checked and merged on its own and traced to its ticket.
 - The conventions are in reference files, not in `SKILL.md`: `nextjs-conventions.md` (server and client components, data, security, TypeScript, structure, built-in components, accessibility) and `css-bem-conventions.md` (BEM with CSS Modules). They combine the official Next.js documentation with the project owner's own notes. The project's own files (`AGENTS.md`, existing structure) win over them, and the ticket's file paths win over the example layout.
 - One skill for the whole code stage, not one per language: the markup, the CSS class names and the types of a component depend on each other, and splitting by language would add hand-offs and extra checkpoints. Later stages (tests, documentation) are separate skills, which matches the stage-based design of the workflow.
-- Tests are not written here even if the spec lists them; they are left to the tests stage and noted in the report.
+- Tests are never written or changed here. They come from the test-writer stage and are the goal of this stage; the skill never edits, skips or loosens a test to make it pass, and a test that seems wrong is reported to the user. If the test stage did not run, the code is written as before and the report says so.
 - Checks that were not run are never reported as passed.
 
-**Not yet tested.** The skill has not been run on a ticket. The first run is expected to be SCRUM-6 (the feature cards section) in `Code/thesis-poc`.
+**Tested so far.** One run on SCRUM-6 (the feature cards section) in `Code/thesis-poc`, before the test stage existed: the plan, the catalog question, the code on a feature branch and a green CI run all worked. That branch was discarded as a test. The skill has not yet been run together with `test-writer`.
 
 **Files.**
 - `SKILL.md`: instructions.
@@ -211,7 +250,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 - `references/component-catalog.md`: how the Component Catalog is built, what gets registered, how to add an entry, the question about a component's own page, and what to do when the project has no catalog.
 - `references/generation-report-template.md`: the plan and report formats.
 
-**Repository file used by the skill.** `.github/workflows/code-checks.yml` (outside `AI/`): the GitHub Actions workflow that checks every `feature/**` branch. It is part of the repository, not of the skill package, and is documented here and in `BEST-PRACTICES.md`.
+**Repository file used by the skill.** `.github/workflows/code-checks.yml` (outside `AI/`): the GitHub Actions workflow that checks every `feature/**` branch (lint, component tests, build and browser tests). It is part of the repository, not of the skill package, and is documented here and in `BEST-PRACTICES.md`.
 
 **Best practices.** See `BEST-PRACTICES.md`, section 5.
 
@@ -227,6 +266,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 | Date | Change |
 |------|--------|
+| 2026-12-16 | Added `test-writer` 1.0 (stage 3, optional: approved ticket to tests before the code, with an AC coverage table, a plan checkpoint, and the contract for the code generator; reference rules in `testing-conventions.md`). `code-generator` 1.3 is now stage 4: it works from the approved tests, never edits them, and reports test results next to lint and build. `codegen-orchestrator` 1.7: stage registry with tests first (stage 3 test writing, stage 4 code generation), state template with both stages, new handoff and avoid rules. The checks workflow and the project's `@types/node` move to Node 24 (see `DECISIONS.md`, D-7). Order of the stages decided in `DECISIONS.md` (D-1, D-8) |
 | 2026-12-15 | Repository and project, no skill changed: Vitest, React Testing Library and Playwright added to `Code/thesis-poc` with example tests; the checks workflow also runs `npm test` and `npm run test:e2e`; decision log `DECISIONS.md` added (test first, the test tools and why, `@types/node` 22, the unchanged check name, separate pull requests). The test-writer and validator skills are planned |
 | 2026-12-06 | Repository rules, no skill changed: changes to the workflow (`AI/`, `.github/`, docs) and to the generated code (`Code/`) go in separate pull requests; workflow branches are named `feature/SCRUM-0-<explanation-of-changes>`. The checks workflow skips install, lint and build, and still reports green, on a branch that changes nothing under `Code/`. Written down in `README.md` and `BEST-PRACTICES.md` |
 | 2026-12-06 | `code-generator` 1.2: every UI component it creates is registered on the project's Component Catalog page (`/component-catalog`), and the plan asks the user whether the component should also get its own page at `/component-catalog/<slug>`; new reference `component-catalog.md`, plan and report templates updated. The catalog itself was added to the project `Code/thesis-poc` on the branch `feature/SCRUM-0-component-catalog-page` (an empty registry, the list page, and one dynamic route for the component pages) |
