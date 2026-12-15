@@ -47,7 +47,7 @@ Every change to a skill must update this file and the version table and change l
 
 ### 1.7 (from 1.6.1)
 
-Pull request: #TBD. Date: 2026-12-16.
+Pull request: #7. Date: 2026-12-16.
 
 **Added**
 - Stage 3, test writing (`test-writer`, optional): tests are written from the approved ticket before any code exists (test first). "Starting stage 3" asks whether to continue to tests and code, skips the stage when the spec says `tests: none`, and stops when the project has no test setup (the setup is a separate change made with the owner's approval).
@@ -284,7 +284,7 @@ Initial release. Turns requirements and designs into a Jira-ready ticket with a 
 
 ### 1.0
 
-Pull request: #TBD. Date: 2026-12-16.
+Pull request: #7. Date: 2026-12-16.
 
 **Added**
 - First version. Stage 3 (optional): writes the automated tests for an approved ticket before the code exists. Reads the spec, the project's test setup (Vitest with React Testing Library, and Playwright), maps every acceptance criterion to a test or a stated manual check, shows a plan (checkpoint 1), writes only test files on the ticket's branch, and reports an AC coverage table and the contract for the code generator (checkpoint 2).
@@ -300,7 +300,7 @@ Pull request: #TBD. Date: 2026-12-16.
 
 ### 1.3 (from 1.2)
 
-Pull request: #TBD. Date: 2026-12-16.
+Pull request: #7. Date: 2026-12-16.
 
 **Added**
 - The skill is stage 4 and works from the tests written by the `test-writer` stage when that stage ran: it reads the test files and the approved report, lists the tests to satisfy in the plan, and meets the contract the tests set (import paths, export names, props, texts, Component Catalog slug and title).
