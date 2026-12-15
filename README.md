@@ -18,13 +18,14 @@ AI/
     INSTALLATION.md         setup guide for non-technical users (Claude and other AIs)
     SKILLS.md               documentation of every skill
     BEST-PRACTICES.md       best practices each skill applies, with reasons and sources
+    DECISIONS.md            technical decisions (for example the test tools) with options and reasons
     MIGRATION.md            changes between skill versions and upgrade steps
   scripts/
     package.py              validates skills and builds one ZIP per skill
   dist/                     generated ZIPs (not tracked by git)
 Code/                       the code the workflow generates (one feature/<Jira key>-<title-slug> branch per ticket)
 .github/workflows/
-  code-checks.yml           runs lint and build on every push to a feature/** branch (skipped, and green, when nothing under Code/ changed)
+  code-checks.yml           runs lint, component tests, build and browser tests on every push to a feature/** branch (skipped, and green, when nothing under Code/ changed)
 ```
 
 ## Requirements
@@ -39,7 +40,7 @@ The skills run without any connector, but these make the workflow smoother. The 
 
 Only the connectors for the tools you use are needed. A design is optional for each ticket.
 
-The code generation stage (optional) needs an existing project in a GitHub repository. All generated code goes on a branch named `feature/<Jira key>-<title-slug>` (for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`), never on `main`. The project's own checks (`npm run lint` and `npm run build`) run automatically on GitHub for every `feature/**` branch through `.github/workflows/code-checks.yml`, so Node.js is not needed on your computer. If you prefer to run them locally, the AI gives you the exact commands and fixes what you report back. See Part 3 of [`AI/docs/INSTALLATION.md`](AI/docs/INSTALLATION.md).
+The code generation stage (optional) needs an existing project in a GitHub repository. All generated code goes on a branch named `feature/<Jira key>-<title-slug>` (for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`), never on `main`. The project's own checks (`npm run lint`, `npm test`, `npm run build` and `npm run test:e2e`) run automatically on GitHub for every `feature/**` branch through `.github/workflows/code-checks.yml`, so Node.js is not needed on your computer. If you prefer to run them locally, the AI gives you the exact commands and fixes what you report back. See Part 3 of [`AI/docs/INSTALLATION.md`](AI/docs/INSTALLATION.md).
 
 ## Branches and pull requests
 

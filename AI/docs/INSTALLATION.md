@@ -119,7 +119,7 @@ This part is only for the code stage. You can skip it if you only want tickets.
 6. You approve the result, or ask for changes.
 
 **The automatic checks on GitHub (no setup on your computer)**
-The repository contains a workflow that runs the two checks on every branch whose name starts with `feature/`. When the AI cannot run the checks, it asks whether it may save its work to the ticket branch on GitHub. Say yes, and GitHub starts the checks by itself. (A branch that changes nothing under `Code/`, such as one for the skills or docs, finishes the check in seconds without running lint or build, and shows green.)
+The repository contains a workflow that runs the project's checks on every branch whose name starts with `feature/`: lint, the component tests, the build and the browser tests. When the AI cannot run the checks, it asks whether it may save its work to the ticket branch on GitHub. Say yes, and GitHub starts the checks by itself. (A branch that changes nothing under `Code/`, such as one for the skills or docs, finishes the check in seconds without running lint or build, and shows green.)
 1. Open the repository on GitHub and click the **Actions** tab. The run for your branch appears at the top: a green tick means both checks passed, a red cross means something failed. (GitHub Actions has to be switched on for the repository; it is by default.)
 2. Tell the AI "it is green". If it is red, open the run, open the step that failed (Lint or Build), copy the text of the error and paste it into the chat.
 3. The AI fixes the code, asks before saving the fix to the branch, and the checks run again.
@@ -136,6 +136,7 @@ If you prefer, or the workflow is not available, the AI gives you the exact comm
    npm run lint
    npm run build
    ```
+   To also run the tests (the first time, install the test browser with `npx playwright install chromium`): `npm test` for the component tests and `npm run test:e2e` for the browser tests.
    (`npm install` is only needed the first time or when the AI says so.)
 4. If everything finishes without errors, tell the AI "both passed".
 5. If there are errors, copy the whole text of the error and paste it into the chat. The AI fixes the code and tells you what changed. Repeat the checks.
