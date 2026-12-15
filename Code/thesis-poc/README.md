@@ -20,6 +20,24 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Requirements
+
+Node.js 24.15 or later (the `.nvmrc` file names the line; with nvm run `nvm use`). The Vitest 5 and jsdom 31 packages need it, and the repository's checks run on Node 24. See `AI/docs/DECISIONS.md` (D-7) in the repository for the reason.
+
+## Scripts
+
+| Command | What it does |
+|---------|--------------|
+| `npm run dev` | Starts the development server |
+| `npm run build` | Builds for production (also type-checks all files, tests included) |
+| `npm run start` | Serves the production build |
+| `npm run lint` | Runs ESLint |
+| `npm test` | Runs the component tests once with Vitest and React Testing Library (`src/**/*.test.tsx`) |
+| `npm run test:watch` | Runs the component tests and re-runs them on every change |
+| `npm run test:e2e` | Runs the browser tests in `e2e/` with Playwright (Chromium). The first time, run `npx playwright install chromium`. In CI it builds and starts the production server; locally it uses the dev server. |
+
+The tests are written by the workflow's test-writer stage before the code (see `AI/docs/SKILLS.md` in the repository). The Component Catalog page at `/component-catalog` shows every component the workflow creates.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
