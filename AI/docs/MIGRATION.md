@@ -48,7 +48,7 @@ Every change to a skill must update this file and the version table and change l
 
 ### 1.8 (from 1.7)
 
-Pull request: #TBD. Date: 2026-12-16.
+Pull request: #9. Date: 2026-12-16.
 
 **Added**
 - "Environment readiness" (once, after the connector and delivery setup): asks whether the user also wants tests and code, then checks the stage skills (installed or not, and how to add them), how the AI reaches GitHub (connector, `gh` or `git`, attached files, or nothing, and what that allows), and the local tools when the user will run commands (Node 24.15 or later, npm, git). The result is recorded in the new `Environment` line of the state block.
@@ -304,7 +304,7 @@ Initial release. Turns requirements and designs into a Jira-ready ticket with a 
 
 ### 1.0
 
-Pull request: #TBD. Date: 2026-12-16.
+Pull request: #9. Date: 2026-12-16.
 
 **Added**
 - First version. Stage P (optional, on demand, once per project): audits a Next.js App Router project against a checklist, guides the creation of a new project, writes the missing config and example test files on a setup branch after approval, hands the user the install and check commands, and reports a ready or not-ready verdict. Two checkpoints (the audit and plan, then the result).
@@ -321,7 +321,7 @@ Pull request: #TBD. Date: 2026-12-16.
 
 ### 1.0.1 (from 1.0)
 
-Pull request: #TBD. Date: 2026-12-16.
+Pull request: #9. Date: 2026-12-16.
 
 **Changed**
 - Step 1 points to the `project-setup` skill (stage P in the orchestrator) when the project has no Vitest or Playwright setup, instead of only saying that it is a separate change.
