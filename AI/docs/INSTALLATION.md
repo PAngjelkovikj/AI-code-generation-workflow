@@ -6,7 +6,7 @@ This guide is for people who are not technical. You do not need to write code or
 
 The workflow is a small set of instruction files, called skills. An AI assistant reads them and then follows them. You give it your requirements (and, if you have one, a design). It asks you questions, writes a ticket, and stops for your approval at every step. It never creates anything in Jira until you approve the exact content. If you want, it then writes the tests for the ticket first and then the code that has to pass them, in a project you already have, again stopping for your approval.
 
-There are six skills:
+There are seven skills:
 
 | Skill | What it does | Needed? |
 |-------|--------------|---------|
@@ -14,10 +14,11 @@ There are six skills:
 | `ticket-writer` | Turns your requirements into a ticket | Yes, always |
 | `design-analyzer` | Reads a design from Miro, or from pictures | Only if you have a Miro design or pictures |
 | `figma-design-analyzer` | Reads a design from Figma | Only if you have a Figma design |
+| `project-setup` | Checks your Next.js project and helps you set it up (Node version, test tools, config files, the automatic checks on GitHub) | Only if you want tests and code, and your project is new or not ready |
 | `test-writer` | Writes the automated tests for an approved ticket, before the code | Only if you want tests (a ticket can say it needs none) |
 | `code-generator` | Writes the code for an approved ticket in your existing project, so that the tests pass | Only if you want the code, not just the ticket |
 
-If you are unsure, install all six. Skills you do not use do no harm.
+If you are unsure, install all seven. Skills you do not use do no harm.
 
 ## Before you start
 
@@ -35,7 +36,7 @@ You do not need any of the optional items to try the workflow.
 1. Open the project page on GitHub: https://github.com/PAngjelkovikj/AI-code-generation-workflow
 2. Click the green **Code** button, then **Download ZIP**.
 3. Open the downloaded file and extract it (on Windows right-click, **Extract All**; on a Mac, double-click it).
-4. Open the extracted folder, then open `AI`, then `skills`. You will see six folders: `code-generator`, `codegen-orchestrator`, `design-analyzer`, `figma-design-analyzer`, `test-writer` and `ticket-writer`.
+4. Open the extracted folder, then open `AI`, then `skills`. You will see seven folders: `code-generator`, `codegen-orchestrator`, `design-analyzer`, `figma-design-analyzer`, `project-setup`, `test-writer` and `ticket-writer`.
 
 ## Part 2: Install in Claude
 
@@ -47,11 +48,11 @@ Claude needs each skill as its own ZIP file.
    - **Windows:** choose **Send to**, then **Compressed (zipped) folder**.
    - **Mac:** choose **Compress "codegen-orchestrator"**.
 2. You now have `codegen-orchestrator.zip` next to the folder.
-3. Repeat for `ticket-writer`, `design-analyzer`, `figma-design-analyzer`, `test-writer` and `code-generator`.
+3. Repeat for `ticket-writer`, `design-analyzer`, `figma-design-analyzer`, `project-setup`, `test-writer` and `code-generator`.
 
 Check: if you open one of the ZIP files, you should see the skill's folder, and inside it a file called `SKILL.md`. If you see the files directly without the folder, zip the folder again by right-clicking the folder itself, not the files inside it.
 
-(If you are comfortable with a terminal, run `python3 AI/scripts/package.py` from the project folder instead. It checks the skills and creates the six ZIP files in `AI/dist`.)
+(If you are comfortable with a terminal, run `python3 AI/scripts/package.py` from the project folder instead. It checks the skills and creates the seven ZIP files in `AI/dist`.)
 
 ### Step 2: Turn on the setting Claude needs
 
@@ -65,10 +66,10 @@ If you use a Team or Enterprise plan, an owner of your organization has to turn 
 
 1. Go to **Customize**, then **Skills** (or open claude.ai/customize/skills).
 2. Click the **+** button, then **+ Create skill**, then **Upload a skill**.
-3. Choose one ZIP file. Repeat for each of the six.
+3. Choose one ZIP file. Repeat for each of the seven.
 4. Make sure the switch next to each skill is on.
 
-Start with `codegen-orchestrator` and `ticket-writer`. Add the two design skills if you need them, and `test-writer` and `code-generator` if you want tests and code.
+Start with `codegen-orchestrator` and `ticket-writer`. Add the two design skills if you need them, and `project-setup`, `test-writer` and `code-generator` if you want tests and code.
 
 ### Step 4: Connect your tools (optional)
 
@@ -94,6 +95,7 @@ For Jira, the workflow also checks that your board has these four statuses: To D
    - If there is a design, it reads it and shows you a summary. You approve it or ask for changes.
    - It asks a few questions about your requirements, then shows you the ticket. You approve it or ask for changes.
    - It shows what it is about to create in Jira (or the text to copy). It creates nothing until you say yes.
+   - Before the first stage, it checks what the stages you want will need: that their skills are installed, how it can reach GitHub, and your local tools if you will run commands yourself. It tells you what is missing and how to fix it, and lets you continue with a fallback. It never asks for a password or token.
    - It asks whether you want tests and code too. If you only want the ticket, say so and the workflow ends here. If you want them, see Part 3.
 4. To approve, write "approved" (or "yes, go ahead"). To change something, say what to change.
 
@@ -107,9 +109,17 @@ Tips:
 This part is only for the test and code stages. You can skip it if you only want tickets. The order is tests first: the tests are written from the approved ticket, and then the code is written to make them pass.
 
 **What you need**
-- An existing project. The workflow writes tests and code into a project that is already set up (for example a Next.js app). It does not create one. If you do not have one, ask a developer to create it once, using the technology your ticket names. The project also needs its test tools (Vitest and Playwright in this repository's project). A developer sets them up once, as a separate change. If they are missing, the test stage tells you and stops.
+- An existing project. The workflow writes tests and code into a project that is already set up (for example a Next.js app). It does not create one. If you do not have one, ask a developer to create it once, using the technology your ticket names. The project also needs its test tools (Vitest and Playwright in this repository's project). If they are missing, the workflow offers the project setup stage (see below) and does not start the test stage until the project is ready.
 - A place where the AI can reach the project. In Claude Code, the project folder is the folder you opened. In a normal Claude chat, the project has to be available to Claude (for example as a connected GitHub repository, or attached files). If it cannot reach it, it tells you.
 - Node.js 24 (version 24.15 or later) installed on your computer, to run the checks below. Download it from nodejs.org if you do not have it. The project's `.nvmrc` file names the version.
+
+**Setting up the project (once per project)**
+If you do not have a project yet, or it is not ready for tests, the workflow offers the project setup stage. It:
+1. Reads your project and shows a checklist: what is present, what is missing, and what it cannot see (such as GitHub settings, which it asks you about).
+2. For a new project, shows you the command to create a Next.js project (`npx create-next-app@latest`) and the answers to give. You run it and tell the AI when it is done.
+3. Shows a plan: the small files it will write on a separate setup branch (Node version file, test configuration, two example tests, the GitHub checks file), and the commands you run yourself. The AI does not install packages: you run one install command in the project folder, then commit the two files it changes (`package.json` and `package-lock.json`) together with the new files.
+4. Checks that the four commands pass (lint, component tests, build, browser tests), either from your report or from the checks on GitHub, and says whether the project is ready.
+You do this once for a project, not for every ticket. Two settings on GitHub are yours to make in the browser: Actions turned on, and (recommended) a rule on `main` that requires a pull request and the check.
 
 **What happens**
 1. The workflow asks where the project is.
@@ -155,7 +165,7 @@ The skills are plain text files, so other assistants can use them too. What diff
 
 ### Claude Code (for developers)
 
-Copy the six skill folders from `AI/skills` into the `.claude/skills` folder in your home directory (or into `.claude/skills` inside a project to share them with a team). They load on their own, and you can also type `/codegen-orchestrator`. If you are signed in to Claude Code with the same account as claude.ai, skills you turned on in Claude also appear there.
+Copy the seven skill folders from `AI/skills` into the `.claude/skills` folder in your home directory (or into `.claude/skills` inside a project to share them with a team). They load on their own, and you can also type `/codegen-orchestrator`. If you are signed in to Claude Code with the same account as claude.ai, skills you turned on in Claude also appear there.
 
 ### ChatGPT
 
@@ -188,7 +198,9 @@ Pasting is slower, but the rules and the approval steps work the same way.
 | A connector does not show up | Start a new chat after connecting. Check that you finished the sign-in. |
 | Jira does not work | Choose manual mode and continue. You lose nothing. |
 | The workflow says a board status is missing | Add or rename the status in Jira (To Do, In Progress, In Test, Done), then ask it to check again. |
-| The test stage says the project has no test setup | A developer sets up the project's test tools once (Vitest and Playwright in this repository's project), as a separate change. The workflow does not install them. |
+| The test stage says the project has no test setup | Accept the project setup stage the workflow offers (see Part 3). It guides you; you run the install command yourself. |
+| The install command stops with a dependency conflict (`ERESOLVE`) | Do not add `--force` or `--legacy-peer-deps`. Paste the full message into the chat. A known cause is an old `@types/node` version; the setup raises it to 24. |
+| The workflow says a stage skill is missing | Upload that skill (Part 2, Step 3) or paste its `SKILL.md`, then start a new chat. The uploaded skills are copies and do not update when the repository changes. |
 | The tests fail before any code exists | This is expected in the test-first order. The code stage then writes code that makes them pass. |
 | A test or install fails on your computer but passes on GitHub | Check your Node version with `node -v`. The project needs Node 24.15 or later (see the `.nvmrc` file). |
 | Figma or Miro cannot be read | Give pictures, a PDF or a text description instead. For Figma, check that your account can open the file. |

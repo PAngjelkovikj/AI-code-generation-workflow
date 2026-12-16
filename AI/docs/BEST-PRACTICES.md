@@ -12,8 +12,9 @@ How to read the tables: **Practice** is the idea, **In the skill** says how it s
 4. [ticket-writer](#4-ticket-writer)
 5. [code-generator](#5-code-generator)
 6. [test-writer](#6-test-writer)
-7. [Practices not applied yet](#7-practices-not-applied-yet)
-8. [General references](#8-general-references)
+7. [project-setup](#7-project-setup)
+8. [Practices not applied yet](#8-practices-not-applied-yet)
+9. [General references](#9-general-references)
 
 ---
 
@@ -183,11 +184,42 @@ Sources marked "docs" were read in December 2026 (Testing Library, Playwright, V
 
 ---
 
-## 7. Practices not applied yet
+## 7. project-setup
+
+Sources marked "docs" were read in December 2026 (Next.js Testing, Vitest and Playwright guides; the installed packages' Node requirements). Sources marked "general" are established practices cited by name.
+
+| Practice | In the skill | Why | Source |
+|----------|--------------|-----|--------|
+| Audit before acting | Step 2 is read-only: every checklist item gets one status (`present`, `missing`, `differs`, `cannot check`) with evidence; nothing is changed until the plan is approved | The user sees the real state, and the AI never claims something exists without having read it | general (read before write) |
+| Checklist in a reference file | `references/project-requirements.md` lists each item, its level (required or recommended) and how to check it | The expectations are visible, versioned and reusable, and the skill text stays short | general |
+| Only what the checklist lists | No extra tools, plugins or config "while we are here"; Storybook gets its own setup later | Keeps the setup reviewable and avoids unrequested changes | minimal footprint (general) |
+| The user installs packages, the lockfile comes from npm | The skill gives the install command and asks for `package.json` and `package-lock.json` together; it never writes a dependency list by hand | The AI's environment usually cannot reach the registry, and a hand-written list gives a lockfile that does not match, so `npm ci` fails in CI. This happened when the test tools were added | reproducible builds, `npm ci` (docs: npm); `DECISIONS.md` D-3, D-4 |
+| No `--force` or `--legacy-peer-deps` | A dependency conflict is explained and the command corrected (for example `@types/node` 24 together with Vitest 5) | Forcing past a peer-dependency conflict leaves a broken tree | general; docs: npm |
+| Version facts from documentation | Node 24.15 or later and `@types/node` 24 follow the Next.js Vitest guide and the packages' own engine fields | A documented, tested combination avoids failures that appear only in CI | docs: Next.js Vitest guide |
+| Setup changes follow the same rules as feature work | Own branch, nothing on `main`, nothing committed without approval, separate pull request from the workflow's own files where the repository requires it | The same review and traceability as code | feature-branch workflow (general); `DECISIONS.md` D-6 |
+| Honest readiness | "Ready" needs every required item present and the four commands passed (lint, tests, build, browser tests), or an explicit user acceptance of a stated gap | A project that has never run its tests is not ready for test first | general |
+| Say what the AI cannot do | GitHub settings (Actions, branch protection, the required check) are listed with where to set them; they are `cannot check` until the user answers | The AI cannot change or see them, and guessing would mislead | general |
+| Stay in scope | Next.js App Router with TypeScript and CSS Modules only; anything else stops with a clear message | The test and code skills and their rules are written for it | general |
+| Checkpoints | Two: the audit and plan, then the report and verdict | The user approves what will change, and then what was done | human in the loop (general) |
+
+### 7.1 Environment readiness (orchestrator)
+
+| Practice | In the skill | Why | Source |
+|----------|--------------|-----|--------|
+| Check once, early | After the connector and delivery setup, the orchestrator checks the stage skills, how the AI reaches GitHub, and the local tools for the stages the user wants | Problems show up before the work starts and not halfway through | fail fast (general) |
+| Read-only checks, never assume | Each check is a read (is the skill available, can a branch list be read), and nothing is claimed without it | A wrong assumption about access wastes a whole stage | general |
+| Fallback for every dependency | No GitHub access means the user runs commands and pastes results; a missing skill means a stage is skipped or the user adds it; nothing blocks the workflow | The workflow works on any plan or platform | graceful degradation (general) |
+| No credentials | The orchestrator never asks for a token or password to get access | Credentials stay in the user's own sign-in | general |
+
+---
+
+## 8. Practices not applied yet
 
 - **Documentation stage.** The code generator and the test writer leave it out on purpose. When it exists, add its practices here.
 - **Gaps in the protection of `main`.** The repository is public and `main` has branch protection: a pull request with 1 approving review and review from the code owner (`.github/CODEOWNERS`), the branch up to date, the required status check "Lint and build (Code/thesis-poc)" from GitHub Actions, no force pushes and no deletion. "Include administrators" is off, so the owner can bypass all of it, and a sole contributor cannot give the one approval. Both are GitHub repository settings that the skills cannot change. Decision of the owner (2026-12-06): administrators stay able to bypass the rules, and the single approval is overridden manually when a pull request needs merging. The required lint and build check therefore protects against accidental merges of failing code, not against a deliberate bypass.
 - **More than one project.** The workflow checks a single project folder (`Code/thesis-poc`). With several projects it should become a matrix over project folders.
+- **Setup for other stacks.** `project-setup` covers Next.js App Router only. Another framework needs its own checklist and templates.
+- **Storybook setup.** The checklist has no Storybook items yet. They are added with the Storybook skill.
 - **Validator stage.** Nothing yet checks that every AC is met before the workflow moves on. Planned: a skill that reads the ticket, the tests and their results, and reports each AC as met, not met or manual. Tests and the coverage table of `test-writer` already give it the evidence.
 - **Mutation testing and coverage thresholds.** The test writer does not measure how good the tests are. A mutation tool (for example Stryker) and the research on coverage blind spots are candidates for the thesis evaluation.
 - **Tests in a real browser for components.** Vitest's documentation recommends browser mode over jsdom for components that depend on CSS, focus or browser APIs. The project uses jsdom for content tests and Playwright for the rest. Storybook's Vitest addon (planned) runs stories in a real browser.
@@ -197,7 +229,7 @@ Sources marked "docs" were read in December 2026 (Testing Library, Playwright, V
 
 ---
 
-## 8. General references
+## 9. General references
 
 Cited by name for the bibliography. Check them before citing.
 

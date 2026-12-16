@@ -13,6 +13,7 @@ AI/
     design-analyzer/        stage 1 (optional): Miro or images to design summary
     figma-design-analyzer/  stage 1 (optional): Figma design to design summary
     ticket-writer/          stage 2: requirements to ticket
+    project-setup/          stage P (optional, on demand): audits and sets up the Next.js project and its test tools
     test-writer/            stage 3 (optional): approved ticket to tests, written before the code
     code-generator/         stage 4 (optional): approved ticket and tests to code in an existing project
   docs/
