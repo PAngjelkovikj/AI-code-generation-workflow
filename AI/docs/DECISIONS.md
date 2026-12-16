@@ -109,3 +109,31 @@ Each entry has: the decision, the options considered, why this option was chosen
 - Stage 3 is approved on a review of the tests against the ticket (they cannot pass without code). Stage 4 is approved on test, lint and build results.
 
 **Costs.** Stage numbers in the orchestrator's state block changed (orchestrator 1.7). The tests fail until the code exists, so a pushed test-only branch shows a red check; the skill therefore does not push on its own.
+
+## D-9: Project setup is its own skill, `project-setup` (2026-12-16)
+
+**Decision.** Checking and setting up the project (Next.js app, Node version, test tools, config files, scripts, the checks workflow) is a separate optional skill, stage P, run on demand once per project. The orchestrator decides whether to run it. It does not contain the setup steps itself.
+
+**Options.** (a) Check and guide only, in the orchestrator; (b) check, guide and always write the files, in the orchestrator; (c) a separate skill. The owner chose (c).
+
+**Why.**
+- The setup has its own checklist, file templates, commands and two checkpoints, which would make the orchestrator long and mix coordination with work.
+- It runs once per project, not once per ticket, so it does not belong in the numbered per-ticket sequence.
+- A separate skill can be installed, versioned and documented on its own, like the others.
+
+**Rules that came from earlier problems.**
+- The user installs packages, and `package-lock.json` comes from npm. The AI's environment cannot reach the package registry, and `npm ci` fails when the lockfile does not match `package.json` (D-3).
+- No `--force` or `--legacy-peer-deps`; a conflict is explained and the command corrected (D-4).
+- Setup changes go on their own branch, with approval, and not on `main`. In this repository, workflow files and project files are separate pull requests (D-6).
+- Only Next.js App Router projects with TypeScript and CSS Modules are covered, because the test and code skills are written for them.
+
+**Costs.** One more skill to maintain and keep in step with the real project: the checklist and templates mirror what was built by hand for `Code/thesis-poc` and have not been run on a second project yet.
+
+## D-10: Environment readiness check in the orchestrator (2026-12-16)
+
+**Decision.** After the connector and delivery setup, the orchestrator checks what the stages the user wants will need: that the stage skills are installed, how the AI reaches GitHub, and, when the user will run commands, the local tools (Node 24.15 or later, npm, git). The project itself is checked by `project-setup`.
+
+**Why.** Earlier the orchestrator checked only the Jira, Miro and Figma connectors. The test and code stages also depend on skills that may not be uploaded (the old uploaded copies do not update from the repository), on whether the AI can read the repository, push a branch and read CI results, and on the user's Node version. Each of these failed or would fail silently during this project's own work, so they are checked once at the start.
+
+**Rules.** The checks are read-only. Nothing is claimed without a check. Each has a fallback, so nothing blocks the workflow. No credentials are requested. GitHub is not in the connector registry, because a connector for it could not be confirmed in the registry search on 16 December 2026 (the search covers part of the directory); access is checked by what the platform actually offers (a connector, `gh` or `git`, attached files, or nothing).
+

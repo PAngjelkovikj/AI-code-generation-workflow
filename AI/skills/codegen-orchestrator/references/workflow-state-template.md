@@ -14,6 +14,7 @@ Connectors: <one entry per connector that applies, as "name: connected" or "name
 Delivery mode: <jira | manual>
 Jira target: <site, project key, board, issue type, AI spec placement - or "n/a" in manual mode>
 Board check: <passed | gaps accepted (list) | mapped (list) | not run - or "n/a" in manual mode>
+Environment: <stage skills: all installed | missing (list)>; <GitHub access: connector | gh and git | files only | none, and what that allows>; <local tools: Node version reported | not needed | not checked>
 
 Stage 1 - Design analysis (<design-analyzer | figma-design-analyzer>, optional): <status>
   Source: <Miro link, Figma link, or file names, or "none">
@@ -24,6 +25,13 @@ Stage 1 - Design analysis (<design-analyzer | figma-design-analyzer>, optional):
 Stage 2 - Requirements to ticket (ticket-writer): <status>
   Approved output: <ticket title, or "none yet">
   Jira key: <key and link, "pending", or "n/a">
+  Open questions: <list, or "none">
+
+Stage P - Project setup (project-setup, optional, on demand): <status | not needed>
+  Project: <folder or repository, or "not set">
+  Audit: <ready | not ready (items missing) | not run>
+  Setup branch: <feature/<Jira project key>-0-<explanation>, or "n/a">
+  Checks: <lint, tests, build and browser tests: passed | failed | not run here | reported by the user | CI>
   Open questions: <list, or "none">
 
 Stage 3 - Test writing (test-writer, optional): <status>
@@ -60,6 +68,7 @@ Connectors: Jira: connected; Miro: connected
 Delivery mode: jira
 Jira target: Project PWD, board "PWD board", issue type Story, AI spec in description code block
 Board check: passed (To Do, In Progress, In Test, Done all present and on the board)
+Environment: stage skills: all installed; GitHub access: files only (cannot push or read check results); local tools: not needed
 
 Stage 1 - Design analysis (design-analyzer, optional): approved
   Source: Miro board, frame "Password reset"
@@ -124,6 +133,7 @@ Connectors: Jira: missing, using fallback (manual copy); design tools: none need
 Delivery mode: manual
 Jira target: n/a
 Board check: n/a
+Environment: stage skills: ticket-writer installed, test-writer and code-generator not needed (ticket only); GitHub access: none; local tools: not needed
 
 Stage 1 - Design analysis (design-analyzer, optional): skipped
   Source: none

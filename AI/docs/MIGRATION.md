@@ -16,22 +16,23 @@ Every change to a skill must update this file and the version table and change l
 
 ## Compatibility
 
-| Orchestrator | ticket-writer | design-analyzer | figma-design-analyzer | test-writer | code-generator | Notes |
-|--------------|---------------|-----------------|-----------------------|-------------|----------------|-------|
-| 1.7 | 1.3.1 | 1.1 | 1.1 | 1.0 | 1.3 | Current. Tests first. |
-| 1.6.1 | 1.3.1 | 1.1 | 1.1 | not available | 1.2 | Superseded by orchestrator 1.7. Works without the test stage. |
-| 1.6.1 | 1.3.1 | 1.1 | 1.1 | not available | 1.1 | Superseded by code-generator 1.2. |
-| 1.6 | 1.3.1 | 1.1 | 1.1 | not available | 1.0 | Superseded by orchestrator 1.6.1 and code-generator 1.1. |
-| 1.5 | 1.3.1 | 1.1 | 1.1 | not available | not available | Superseded by orchestrator 1.6. Works for tickets only. |
-| 1.4 | 1.3.1 | 1.1 | 1.1 | not available | not available | Superseded by orchestrator 1.5. |
-| 1.4 | 1.3 | 1.1 | 1.1 | not available | not available | Superseded by ticket-writer 1.3.1. |
-| 1.4 | 1.3 | 1.1 | 1.0 | not available | not available | Superseded by figma-design-analyzer 1.1. |
-| 1.4 | 1.2 | 1.1 | 1.0 | not available | not available | Superseded by ticket-writer 1.3. |
-| 1.3 | 1.2 | 1.1 | not available | not available | not available | Superseded by orchestrator 1.4. |
-| 1.3 | 1.1 | 1.0 | not available | not available | not available | Superseded by ticket-writer 1.2 and design-analyzer 1.1. |
-| 1.2 | 1.0 | not available | not available | not available | not available | Superseded by orchestrator 1.3. |
-| 1.1 | 1.0 | not available | not available | not available | not available | Superseded by orchestrator 1.2. |
-| 1.0 | 1.0 | not available | not available | not available | not available | Superseded by orchestrator 1.1. |
+| Orchestrator | ticket-writer | design-analyzer | figma-design-analyzer | test-writer | code-generator | project-setup | Notes |
+|--------------|---------------|-----------------|-----------------------|-------------|----------------|---------------|-------|
+| 1.8 | 1.3.1 | 1.1 | 1.1 | 1.0.1 | 1.3 | 1.0 | Current. Environment checks and project setup. |
+| 1.7 | 1.3.1 | 1.1 | 1.1 | 1.0 | 1.3 | not available | Superseded by orchestrator 1.8. Tests first, no project setup stage. |
+| 1.6.1 | 1.3.1 | 1.1 | 1.1 | not available | 1.2 | not available | Superseded by orchestrator 1.7. Works without the test stage. |
+| 1.6.1 | 1.3.1 | 1.1 | 1.1 | not available | 1.1 | not available | Superseded by code-generator 1.2. |
+| 1.6 | 1.3.1 | 1.1 | 1.1 | not available | 1.0 | not available | Superseded by orchestrator 1.6.1 and code-generator 1.1. |
+| 1.5 | 1.3.1 | 1.1 | 1.1 | not available | not available | not available | Superseded by orchestrator 1.6. Works for tickets only. |
+| 1.4 | 1.3.1 | 1.1 | 1.1 | not available | not available | not available | Superseded by orchestrator 1.5. |
+| 1.4 | 1.3 | 1.1 | 1.1 | not available | not available | not available | Superseded by ticket-writer 1.3.1. |
+| 1.4 | 1.3 | 1.1 | 1.0 | not available | not available | not available | Superseded by figma-design-analyzer 1.1. |
+| 1.4 | 1.2 | 1.1 | 1.0 | not available | not available | not available | Superseded by ticket-writer 1.3. |
+| 1.3 | 1.2 | 1.1 | not available | not available | not available | not available | Superseded by orchestrator 1.4. |
+| 1.3 | 1.1 | 1.0 | not available | not available | not available | not available | Superseded by ticket-writer 1.2 and design-analyzer 1.1. |
+| 1.2 | 1.0 | not available | not available | not available | not available | not available | Superseded by orchestrator 1.3. |
+| 1.1 | 1.0 | not available | not available | not available | not available | not available | Superseded by orchestrator 1.2. |
+| 1.0 | 1.0 | not available | not available | not available | not available | not available | Superseded by orchestrator 1.1. |
 
 ## How to upgrade a skill
 
@@ -44,6 +45,25 @@ Every change to a skill must update this file and the version table and change l
 ---
 
 ## codegen-orchestrator
+
+### 1.8 (from 1.7)
+
+Pull request: #9. Date: 2026-12-16.
+
+**Added**
+- "Environment readiness" (once, after the connector and delivery setup): asks whether the user also wants tests and code, then checks the stage skills (installed or not, and how to add them), how the AI reaches GitHub (connector, `gh` or `git`, attached files, or nothing, and what that allows), and the local tools when the user will run commands (Node 24.15 or later, npm, git). The result is recorded in the new `Environment` line of the state block.
+- Stage P, project setup (`project-setup`, optional, on demand, once per project), in the stage registry, with "Stage P checks". Stages 3 and 4 do not start on a project that is missing or not ready unless the user accepts a stated gap.
+- New handoff rule (project location, branch and the setup verdict go to the test and code stages) and new "What to avoid" entries (setting up test tools outside stage P, hand-written dependency lists that leave the lockfile out of step, `--force` or `--legacy-peer-deps`, starting a stage on a project that is not ready, claiming access or installed skills without checking).
+- State template: the `Environment` line and a stage P block.
+
+**Changed**
+- "Starting stage 3": instead of telling the user to create the project or set up the test tools separately, the orchestrator offers stage P.
+- Skill description mentions the environment checks and the setup stage.
+
+**Breaking:** No. The numbered stages are unchanged. Stage P is optional and has no number.
+
+**Action required**
+- Replace the orchestrator with the new version, together with `project-setup` 1.0 and `test-writer` 1.0.1.
 
 ### 1.7 (from 1.6.1)
 
@@ -280,7 +300,36 @@ Initial release. Turns requirements and designs into a Jira-ready ticket with a 
 
 ---
 
+## project-setup
+
+### 1.0
+
+Pull request: #9. Date: 2026-12-16.
+
+**Added**
+- First version. Stage P (optional, on demand, once per project): audits a Next.js App Router project against a checklist, guides the creation of a new project, writes the missing config and example test files on a setup branch after approval, hands the user the install and check commands, and reports a ready or not-ready verdict. Two checkpoints (the audit and plan, then the result).
+- `references/project-requirements.md`: the checklist (runtime, application, test tools, repository and checks, proof that it works).
+- `references/setup-files.md`: new-project guide, file contents (`.nvmrc`, `engines`, scripts, Vitest and Playwright config, example tests, `.gitignore` entries, the checks workflow template), the commands, and the GitHub settings the owner sets.
+- `references/setup-report-template.md`: the audit, plan and report formats.
+
+**Breaking:** Not applicable (new skill).
+
+**Action required**
+- Upload `project-setup.zip` (built by `python3 AI/scripts/package.py`) next to the other skills. Use it with orchestrator 1.8.
+
 ## test-writer
+
+### 1.0.1 (from 1.0)
+
+Pull request: #9. Date: 2026-12-16.
+
+**Changed**
+- Step 1 points to the `project-setup` skill (stage P in the orchestrator) when the project has no Vitest or Playwright setup, instead of only saying that it is a separate change.
+
+**Breaking:** No.
+
+**Action required**
+- Replace the skill with the new version.
 
 ### 1.0
 

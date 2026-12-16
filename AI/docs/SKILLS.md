@@ -7,7 +7,7 @@ Living document for the thesis project "End-to-End AI Workflow for Automated Cod
 The workflow turns technical requirements and designs into generated code and documentation. Each stage is a skill. One orchestrator skill governs all stages, runs them in order, and stops at manual checkpoints where the AI confirms details with the user before moving on.
 
 ```
-User input -> [Orchestrator: connector setup, delivery setup] -> Stage 1: design-analyzer (Miro) or figma-design-analyzer (Figma), optional -> checkpoint -> Stage 2: ticket-writer -> checkpoint -> delivery (Jira or manual) -> Stage 3: test-writer, optional (tests first: plan checkpoint, then result checkpoint) -> Stage 4: code-generator, optional (plan checkpoint, then result checkpoint with test, lint and build results) -> (future stages) -> validation of the acceptance criteria and documentation
+User input -> [Orchestrator: connector setup, delivery setup] -> Stage 1: design-analyzer (Miro) or figma-design-analyzer (Figma), optional -> checkpoint -> Stage 2: ticket-writer -> checkpoint -> delivery (Jira or manual) -> [Orchestrator: environment readiness; project-setup (stage P) when the project is missing or incomplete] -> Stage 3: test-writer, optional (tests first: plan checkpoint, then result checkpoint) -> Stage 4: code-generator, optional (plan checkpoint, then result checkpoint with test, lint and build results) -> (future stages) -> validation of the acceptance criteria and documentation
 ```
 
 ### Status
@@ -16,11 +16,12 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 | Skill | Role | Status | Version |
 |-------|------|--------|---------|
-| `codegen-orchestrator` | Governs the workflow | Created | 1.7 |
+| `codegen-orchestrator` | Governs the workflow | Created | 1.8 |
 | `design-analyzer` | Stage 1 (optional): Miro or images to design summary | Created | 1.1 |
 | `figma-design-analyzer` | Stage 1 (optional): Figma design to design summary | Created, tested on one live frame | 1.1 |
 | `ticket-writer` | Stage 2: requirements to ticket | Created | 1.3.1 |
-| `test-writer` | Stage 3 (optional): approved ticket to tests, before the code (test first) | Created, not yet run on a ticket | 1.0 |
+| `project-setup` | Stage P (optional, on demand, once per project): audits and sets up the Next.js project and its test tools | Created, not yet run | 1.0 |
+| `test-writer` | Stage 3 (optional): approved ticket to tests, before the code (test first) | Created, not yet run on a ticket | 1.0.1 |
 | `code-generator` | Stage 4 (optional): approved ticket and tests to code in an existing project | Created, run once on a test ticket (SCRUM-6, branch discarded) | 1.3 |
 | (future stages) | Validation of the acceptance criteria, documentation, Storybook tests | Not yet defined | - |
 
@@ -46,10 +47,13 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 - Picks the stage 1 skill by design source: Figma goes to `figma-design-analyzer`; Miro, images or a pasted description go to `design-analyzer`. It asks where the design lives for every ticket.
 - Passes the approved design summary to `ticket-writer` unchanged.
 - Runs a connector setup once at the start (see below), then asks whether to connect to Jira or deliver manually. The user can switch at any time.
-- After the ticket is approved and delivered, asks whether to continue to test writing (stage 3, optional) and code generation (stage 4, optional). If not, both are `skipped` with the reason "ticket only". If yes, it asks where the existing project is and does not start while the ticket has open questions. Tests come first: it passes the approved ticket (both parts, with the Jira key) and the design summary to `test-writer`, and then the same inputs plus the approved tests to `code-generator`, unchanged. If the spec says `tests: none`, stage 3 is skipped. If the project has no test setup, it asks the user to set it up first as a separate change.
+- Runs an environment readiness check once at the start (see below), and offers stage P (`project-setup`) when the project is missing or incomplete; stages 3 and 4 do not start on a project that is not ready unless the user accepts the gap.
+- After the ticket is approved and delivered, asks whether to continue to test writing (stage 3, optional) and code generation (stage 4, optional). If not, both are `skipped` with the reason "ticket only". If yes, it asks where the existing project is and does not start while the ticket has open questions. Tests come first: it passes the approved ticket (both parts, with the Jira key) and the design summary to `test-writer`, and then the same inputs plus the approved tests to `code-generator`, unchanged. If the spec says `tests: none`, stage 3 is skipped. If the project has no test setup, it offers stage P.
 - Stage 3 is approved on a review of the tests against the ticket (tests are expected to fail until the code exists). Stage 4 is not approved while tests, lint and build are unconfirmed, unless the user explicitly accepts unchecked code. The state block records which case applies. Generated code goes on a branch named `feature/<Jira key>-<title-slug>` (for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`), never on `main`, and is never committed or pushed without the user's approval.
 
 **Connector setup.** Before anything else the orchestrator asks which delivery mode (Jira or manual) and which design tools (Miro, Figma, both, or none) the user wants, and checks only the connectors those answers need. A registry table in `SKILL.md` lists each connector, the skill that uses it, what it is needed for, and the fallback without it (Jira: manual copy; Miro: exported images, PDF, screenshots or text; Figma: exported images, PDF or text). The check is read-only. The orchestrator shows a table of connected and missing connectors and guides the user to connect any missing one: in Claude it searches the connector directory and shows the connect option, and the user signs in themselves; on other platforms it says which integration to add. It never installs anything, never asks for credentials, never blocks the workflow on a connector, and re-checks when the user returns (a new connector may need a new chat to appear). If a design from an unchecked tool turns up later, it checks that connector then. The result is stored in the `Connectors` line of the state block. To support a new connector, add a row to the registry.
+
+**Environment readiness.** After the connector and delivery setup, the orchestrator asks whether the user also wants tests and code (not binding) and then checks, read-only, what the chosen stages need: (1) that the stage skills are installed (`design-analyzer` or `figma-design-analyzer`, `ticket-writer`, `test-writer`, `code-generator`, and `project-setup` if needed), and if not, how to add them; (2) how the AI reaches GitHub (a connector, a shell with `gh` or `git`, attached files, or nothing) and what that allows (read the project, push a branch with approval, read check results), with the user running commands as the fallback; (3) the local tools, only when the user will run commands themselves (Node 24.15 or later, npm, git); and (4) the project itself, through the `project-setup` audit. The result goes in the `Environment` line of the state block. No connector is assumed, and no credentials are ever requested.
 
 **Delivery options.**
 - **Jira mode.** The connector setup has already checked that a Jira-capable tool is available (in Claude, the Atlassian connector); without it the workflow continues in manual mode. The orchestrator looks up the site, project, issue types and board in Jira with read-only calls and lets the user pick, instead of asking for typed values; if a lookup fails or returns nothing, it asks the user for the value directly. The issue type defaults to Story, and labels, components, epic or assignee are asked about only if wanted. It then runs the board check described below. After each ticket is approved it shows a preview, waits for explicit approval, creates the issue, records the key, and replaces `TBD` in the AI spec's `ticket.id` with the real key. Part 1 goes in the description; Part 2 goes in a code block under an "AI spec" heading by default, or as a `.yaml` attachment if the tool supports it.
@@ -170,6 +174,45 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 ---
 
+## project-setup (Stage P, optional, on demand)
+
+**Role.** Makes sure the project that the test and code stages write into is ready. It audits the project against a checklist, shows what is present or missing, guides the creation of a new Next.js project when there is none, writes the missing config and example test files on a branch with approval, and gives the user the exact install commands, because packages usually cannot be installed in the AI's environment.
+
+**Triggers when.** The orchestrator finds no project, or the project audit shows required gaps, before stage 3 or 4; or the user asks to set up or check the project. It runs once per project, not once per ticket.
+
+**Inputs.** The project folder or repository (or "none"), and the ticket's stack if known. Only Next.js App Router projects with TypeScript and CSS Modules are covered; anything else gets a clear "not supported yet" and the skill stops.
+
+**Outputs.** An audit table (every checklist item with status and evidence), a plan of who does what, the config and example files on a setup branch `feature/<Jira project key>-0-<explanation>`, the commands for the user, and a report with a ready or not-ready verdict. Nothing is committed or pushed without approval.
+
+**Process.**
+1. Find the project. With none, show the user how to create one (`create-next-app` with the right answers) and wait; the AI does not create it unless it has a shell with network access and the user approves.
+2. Audit, read-only: Node line (`.nvmrc`, `engines`), Next.js App Router, TypeScript strict, `src/` and the `@/*` alias, ESLint, CSS Modules, `AGENTS.md`, the Component Catalog, the test dependencies, scripts, config files, `e2e/`, `.gitignore` entries, the checks workflow, and GitHub settings it cannot see (reported as "cannot check" until the user answers).
+3. Checkpoint 1: the audit and the plan (files the AI writes, commands the user runs, GitHub settings the owner sets).
+4. Write only the approved files from the templates in `references/setup-files.md`. No dependencies are added to `package.json` by hand.
+5. Hand over the commands (install, browser install, lint, tests, build, browser tests) and the instruction to commit `package.json` and `package-lock.json` together; read or collect the results; fix what comes from the files written.
+6. Checkpoint 2: the report and the verdict. The project is ready only when every required item is present and the four commands passed, or the user accepted a stated gap.
+
+**Design decisions.**
+- A separate skill, not orchestrator text: the setup has its own checklist, file templates, commands and two checkpoints, and it is optional and runs once per project, while the orchestrator should stay a coordinator (`DECISIONS.md`, D-9).
+- The user installs packages. The AI's environment usually cannot reach the package registry, and hand-written dependency lists give a lockfile that does not match (`npm ci` then fails). This was learned when the test tools were added (`DECISIONS.md`, D-3, D-4).
+- Audit before acting, with evidence for every status; items the AI cannot see are "cannot check" and become a direct question to the user.
+- No `--force` or `--legacy-peer-deps` to get past a dependency conflict; the cause is explained and the command corrected.
+- Only what the checklist lists: no extra tools, plugins or config.
+- Next.js only, because the test and code skills and their rules are written for it.
+- GitHub settings (Actions, branch protection, required check) are listed and explained, but only the owner can change them.
+
+**Not yet tested.** The skill has not been run. Its checklist and file templates mirror what was built by hand for `Code/thesis-poc`, which passes lint, tests, build and browser tests in CI.
+
+**Files.**
+- `SKILL.md`: instructions.
+- `references/project-requirements.md`: the checklist (runtime, application, test tools, repository and checks, proof that it works).
+- `references/setup-files.md`: creating a new project, the file contents, the checks workflow template, the commands, and the GitHub settings.
+- `references/setup-report-template.md`: the plan and report formats.
+
+**Best practices.** See `BEST-PRACTICES.md`, section 7.
+
+---
+
 ## test-writer (Stage 3, optional)
 
 **Role.** Writes the automated tests for an approved ticket before the code exists (test first). The ticket's AI spec says what the software must do; the project says which test tools it uses. The skill maps every acceptance criterion (AC) to a test, or to a stated manual check, and writes only test files.
@@ -266,6 +309,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 | Date | Change |
 |------|--------|
+| 2026-12-16 | Added `project-setup` 1.0 (stage P, optional and on demand: audits the Next.js project against a checklist, guides project creation, writes config and example test files on a branch with approval, hands the user the install commands). `codegen-orchestrator` 1.8: environment readiness check (stage skills installed, GitHub access, local tools), stage P in the registry, a project-ready condition before stages 3 and 4, `Environment` line and stage P block in the state template. `test-writer` 1.0.1: points to `project-setup` when the project has no test setup. Decisions in `DECISIONS.md` (D-9, D-10) |
 | 2026-12-16 | Added `test-writer` 1.0 (stage 3, optional: approved ticket to tests before the code, with an AC coverage table, a plan checkpoint, and the contract for the code generator; reference rules in `testing-conventions.md`). `code-generator` 1.3 is now stage 4: it works from the approved tests, never edits them, and reports test results next to lint and build. `codegen-orchestrator` 1.7: stage registry with tests first (stage 3 test writing, stage 4 code generation), state template with both stages, new handoff and avoid rules. The checks workflow and the project's `@types/node` move to Node 24 (see `DECISIONS.md`, D-7). Order of the stages decided in `DECISIONS.md` (D-1, D-8) |
 | 2026-12-15 | Repository and project, no skill changed: Vitest, React Testing Library and Playwright added to `Code/thesis-poc` with example tests; the checks workflow also runs `npm test` and `npm run test:e2e`; decision log `DECISIONS.md` added (test first, the test tools and why, `@types/node` 22, the unchanged check name, separate pull requests). The test-writer and validator skills are planned |
 | 2026-12-06 | Repository rules, no skill changed: changes to the workflow (`AI/`, `.github/`, docs) and to the generated code (`Code/`) go in separate pull requests; workflow branches are named `feature/SCRUM-0-<explanation-of-changes>`. The checks workflow skips install, lint and build, and still reports green, on a branch that changes nothing under `Code/`. Written down in `README.md` and `BEST-PRACTICES.md` |
