@@ -29,7 +29,8 @@ Question: Should I also create a page just for <Name> at /component-catalog/<slu
 
 New dependencies: <none, or package and reason - needs approval>
 Additions beyond the spec's file list: <none, or file and reason>
-Not done in this stage: <tests (tests stage), documentation (documentation stage), anything else>
+Tests to satisfy (from the test stage): <test files and the number of tests, or "none: the test stage was skipped or the ticket says tests none">
+Not done in this stage: <writing or changing tests (test stage), documentation (documentation stage), anything else>
 Open points: <none, or questions for the user>
 
 Approve this plan, or tell me what to change.
@@ -56,18 +57,21 @@ Requirement coverage
 | REQ-2 | ... | not done: <reason> |
 
 Checks
+- Tests from the test stage: <all pass | n failing: names | not run here: reason | CI or reported by the user>
 - npm run lint: <passed | failed: summary | not run here: reason | passed or failed (CI or reported by the user)>
 - npm run build: <passed | failed: summary | not run here: reason | passed or failed (CI or reported by the user)>
 - If the repository runs the checks automatically: <workflow name and the run link or status, or "waiting for the push">
 - If the user runs them locally, the commands (run in <project folder>):
     npm install        (only if needed)
     npm run lint
+    npm test           (only if the project has it)
+    npm run test:e2e   (only if the project has it)
     npm run build
   and the branch to pull: <branch, or "not pushed yet">
 
 Assumptions and deviations: <none, or list>
 Please check by eye: <for example the layout at each breakpoint, keyboard focus on the cards>
-Left for later stages: <tests, documentation>
+Left for later stages: <validation, documentation>
 Not used yet: <for example, the component is not rendered by any page>
 
 Approve this result, or tell me what to change.

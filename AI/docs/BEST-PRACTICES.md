@@ -11,8 +11,9 @@ How to read the tables: **Practice** is the idea, **In the skill** says how it s
 3. [design-analyzer and figma-design-analyzer](#3-design-analyzer-and-figma-design-analyzer)
 4. [ticket-writer](#4-ticket-writer)
 5. [code-generator](#5-code-generator)
-6. [Practices not applied yet](#6-practices-not-applied-yet)
-7. [General references](#7-general-references)
+6. [test-writer](#6-test-writer)
+7. [Practices not applied yet](#7-practices-not-applied-yet)
+8. [General references](#8-general-references)
 
 ---
 
@@ -48,7 +49,8 @@ How to read the tables: **Practice** is the idea, **In the skill** says how it s
 | Board check | Jira mode compares the board and workflow against the statuses To Do, In Progress, In Test and Done and offers fix, map or accept | Tickets created into an unsuitable board would break later steps; the workflow reads but never edits a board | general |
 | Explicit approval before external writes | A preview of the exact Jira content, an approval, then creation; on failure the error is reported once and no retry loop starts | Writes to shared systems are hard to undo | general |
 | Contract between stages | The approved output of a stage is passed on unchanged; changes go back to the stage that owns them | Stages do not drift apart or rewrite each other's work | general |
-| Honest verification status | Stage 3 is not approved while lint and build are unconfirmed, unless the user explicitly accepts unchecked code; the state block records which case applies | A claim that code builds must rest on a real run | general |
+| Honest verification status | Stage 4 is not approved while tests, lint and build are unconfirmed, unless the user explicitly accepts unchecked code; the state block records which case applies | A claim that code builds must rest on a real run | general |
+| Tests before code | The registry puts test writing (stage 3) before code generation (stage 4), skips it when the spec says `tests: none`, and passes the approved tests to the code generator unchanged; the code generator never edits them | The tests, written from the ticket, are an independent goal for the code (see section 6) | test-driven development (general); research on AI-written tests |
 | No unapproved commits | Committing or pushing code needs the user's approval, and generated code is only ever put on its `feature/<Jira key>-<title-slug>` branch | The user's repository is theirs | general |
 
 ---
@@ -112,6 +114,7 @@ Detailed rules live in `references/nextjs-conventions.md` and `references/css-be
 | Automated checks on every feature branch | A GitHub Actions workflow (`.github/workflows/code-checks.yml`) runs `npm ci`, lint, the component tests, build and the browser tests for the project on every push to `feature/**` (the job always reports, so the required check never waits, but it skips install, lint and build when the branch changes nothing under `Code/`, for example a branch that only changes `AI/`), with read-only repository permissions, a timeout, dependency caching and cancellation of superseded runs | The checks run in a clean environment the same way every time, without Node.js on the user's machine, and catch problems before merge | continuous integration (general); GitHub Actions practices (general) |
 | No silencing of checks | Lint rules are not disabled and TypeScript is not loosened to pass | A passing check should mean something | general |
 | Requirement coverage report | A table of every REQ-n and the file that implements it, with reasons for anything not done | The reviewer sees completeness at a glance | traceability (general) |
+| Tests are the goal, never edited | The code generator reads the tests from the test stage, plans against them, and must not edit, skip or loosen one to make it pass; a test that seems wrong is reported to the user | Code that changes its own tests to pass proves nothing | research: LLM test generators and regression tests (see section 6) |
 | No unapproved commits | Committing or pushing needs the user's yes; a ticket branch can be offered so the user can pull and run the checks | The user's repository is theirs | general |
 
 ### 5.2 Next.js rules applied
@@ -144,18 +147,57 @@ Detailed rules live in `references/nextjs-conventions.md` and `references/css-be
 
 ---
 
-## 6. Practices not applied yet
+## 6. test-writer
 
-- **Tests stage and documentation stage.** The code generator leaves them out on purpose. When they exist, add their practices here.
+Sources marked "docs" were read in December 2026 (Testing Library, Playwright, Vitest and Next.js documentation). Sources marked "research" are papers read for this skill (arXiv, 2024 to 2026): the summaries here come from the papers' abstracts and results as fetched, not from a full reading, and the second paper's faults were injected into three Python projects with one model, so its numbers are evidence of a risk, not a measure for this workflow. Sources marked "general" are established practices cited by name.
+
+### 6.1 How the skill works
+
+| Practice | In the skill | Why | Source |
+|----------|--------------|-----|--------|
+| Test first | The skill runs before code generation (stage 3) and writes tests from the ticket only, before any code exists; the code generator then has the tests as its goal | Tests written after the code by the same AI describe what the code does, mistakes included. Tests from the requirements are an independent judge | test-driven development (general); research: LLM test generators validate bugs when they infer behaviour from code |
+| Expected values from the ticket, never from code | `SKILL.md` Step 4 and `testing-conventions.md` section 1: expected values come from ACs, scenarios and the spec; no value is copied from an implementation | A passing test is only evidence if its expectation comes from the specification | research: "Design choices made by LLM-based test generators prevent them from finding bugs"; "On the Risks of using LLM-Generated Tests for Regression Testing" |
+| A failing test is a finding | The skill never changes, skips or deletes a test to make it pass, and the code generator may not edit tests; a test that seems wrong goes back to the user | Keeping only passing tests, or repairing failing ones, hides the bugs the tests exist to find | same research; Vitest docs (write a failing test first and change the code, not the test) |
+| Every AC has a decision | The plan has one row per AC with a test and layer or a manual check and its reason; every spec test (T-n) appears too | Nothing is silently left untested, and a later validator can trace each AC | requirements traceability (general) |
+| Right layer for each check | Component content in Vitest and React Testing Library; layout at exact widths, keyboard and `async` Server Components in Playwright; design match and contrast as manual checks | jsdom has no layout engine, Next.js recommends end-to-end tests for `async` Server Components, and some qualities are not judged by an assertion | docs: Next.js Testing, Vitest and Playwright guides; test pyramid (general) |
+| Plan checkpoint before writing | The user approves the AC table, layers, additions and the contract before any file is written | Wrong coverage is cheap to fix before files exist | human in the loop (general) |
+| The contract for the code stage | The plan and report list import paths, export names, props, exact texts and the catalog slug and title | Test first needs the code to match names the tests already use, so they are fixed in the open | design by contract (general) |
+| Honest status | Tests are reported as "not run here", CI or reported by the user, never as passing without a run; the red state before the code is stated as expected | A claim that tests pass must rest on a real run | general |
+| Do not set up the test tools | The skill stops if the project has no Vitest or Playwright and does not install packages or add config | Dependencies and configuration are changes to the project, made separately with the owner's approval | least privilege (general) |
+| Minimal footprint | Only test files are written (plus a helper if the plan listed it); no production code, styles or config | Keeps the stage reviewable and keeps test and code authorship apart | general |
+| Spec's `tests: none` is respected | The skill stops and the orchestrator marks the stage skipped | The ticket's owner decides what is tested | general |
+
+### 6.2 Testing rules applied (from `testing-conventions.md`)
+
+| Rule | Why | Source |
+|------|-----|--------|
+| Query the way users find things: `getByRole` with a name first, then label, text; test IDs last; no CSS selectors | Tests then break only when what a user perceives changes, and they exercise accessibility | docs: Testing Library "About queries"; Kent C. Dodds, "Common mistakes with React Testing Library" |
+| `getBy` for presence, `queryBy` only for absence, `findBy` for later arrivals; no `getBy` inside `waitFor`; one assertion and no side effects in `waitFor` | Clearer errors and no flaky timing | Kent C. Dodds |
+| `screen` for queries, `user-event` for typing and clicking, no manual `act`, one cleanup in the setup file | Simpler tests that follow real events | Kent C. Dodds; Testing Library docs |
+| Do not mock the unit under test; mock slow or uncontrollable dependencies; network with Mock Service Worker; fake timers for dates | Mocks hide real behaviour when overused | docs: Vitest "Testing in practice" |
+| One behaviour per test, arrange-act-assert, names that describe behaviour, independent tests | A failure explains what broke, and order does not matter | docs: Vitest "Testing in practice"; general |
+| Playwright: user-facing locators, web-first (retrying) assertions, no fixed sleeps, isolated tests, mock third parties, production build in CI | Stable tests that check what a user sees | docs: Playwright "Best practices"; Next.js Playwright guide |
+| Layout tests set exact viewport widths at the boundaries the ticket names and measure positions and scroll width | Responsive ACs are about exact thresholds | Playwright docs; general (boundary value analysis) |
+| Cover empty, boundary and long values, defaults and overrides, and each edge case in the spec | AI-written tests are strong on the happy path and weak on unusual inputs and error paths | research: "Beyond Coverage and Mutation: A Blind-Spot Analysis of LLM-Generated Unit Tests" |
+| No `.only`, `.skip` or snapshot as the only evidence | A skipped or snapshot-only test proves nothing about an AC | general |
+
+---
+
+## 7. Practices not applied yet
+
+- **Documentation stage.** The code generator and the test writer leave it out on purpose. When it exists, add its practices here.
 - **Gaps in the protection of `main`.** The repository is public and `main` has branch protection: a pull request with 1 approving review and review from the code owner (`.github/CODEOWNERS`), the branch up to date, the required status check "Lint and build (Code/thesis-poc)" from GitHub Actions, no force pushes and no deletion. "Include administrators" is off, so the owner can bypass all of it, and a sole contributor cannot give the one approval. Both are GitHub repository settings that the skills cannot change. Decision of the owner (2026-12-06): administrators stay able to bypass the rules, and the single approval is overridden manually when a pull request needs merging. The required lint and build check therefore protects against accidental merges of failing code, not against a deliberate bypass.
 - **More than one project.** The workflow checks a single project folder (`Code/thesis-poc`). With several projects it should become a matrix over project folders.
-- **Tests stage.** The workflow runs the project's component tests (Vitest) and browser tests (Playwright) next to lint and build, but the stage that writes the tests does not exist yet. The test-first decision and the choice of tools are in `DECISIONS.md` (D-1, D-2).
+- **Validator stage.** Nothing yet checks that every AC is met before the workflow moves on. Planned: a skill that reads the ticket, the tests and their results, and reports each AC as met, not met or manual. Tests and the coverage table of `test-writer` already give it the evidence.
+- **Mutation testing and coverage thresholds.** The test writer does not measure how good the tests are. A mutation tool (for example Stryker) and the research on coverage blind spots are candidates for the thesis evaluation.
+- **Tests in a real browser for components.** Vitest's documentation recommends browser mode over jsdom for components that depend on CSS, focus or browser APIs. The project uses jsdom for content tests and Playwright for the rest. Storybook's Vitest addon (planned) runs stories in a real browser.
+- **Visual regression tests** for design match. Today design match is a manual check.
 - **Checking the installed Next.js docs.** The project's `AGENTS.md` asks agents to read the docs in `node_modules/next/dist/docs/`. The skill tells the generator to do so when dependencies are installed. In an environment where they cannot be installed, the rules in this file come from the online docs and may differ from the installed version.
 - **Evaluation of generated code.** No measurement yet (for example how many requirements are met on the first pass). This is a candidate for the thesis evaluation.
 
 ---
 
-## 7. General references
+## 8. General references
 
 Cited by name for the bibliography. Check them before citing.
 

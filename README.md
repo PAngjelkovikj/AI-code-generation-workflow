@@ -13,7 +13,8 @@ AI/
     design-analyzer/        stage 1 (optional): Miro or images to design summary
     figma-design-analyzer/  stage 1 (optional): Figma design to design summary
     ticket-writer/          stage 2: requirements to ticket
-    code-generator/         stage 3 (optional): approved ticket to code in an existing project
+    test-writer/            stage 3 (optional): approved ticket to tests, written before the code
+    code-generator/         stage 4 (optional): approved ticket and tests to code in an existing project
   docs/
     INSTALLATION.md         setup guide for non-technical users (Claude and other AIs)
     SKILLS.md               documentation of every skill
@@ -40,7 +41,7 @@ The skills run without any connector, but these make the workflow smoother. The 
 
 Only the connectors for the tools you use are needed. A design is optional for each ticket.
 
-The code generation stage (optional) needs an existing project in a GitHub repository. All generated code goes on a branch named `feature/<Jira key>-<title-slug>` (for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`), never on `main`. The project's own checks (`npm run lint`, `npm test`, `npm run build` and `npm run test:e2e`) run automatically on GitHub for every `feature/**` branch through `.github/workflows/code-checks.yml`, so Node.js is not needed on your computer. If you prefer to run them locally, the AI gives you the exact commands and fixes what you report back. See Part 3 of [`AI/docs/INSTALLATION.md`](AI/docs/INSTALLATION.md).
+The test writing and code generation stages (both optional, tests first) need an existing project in a GitHub repository, with its test tools set up. The project needs Node.js 24.15 or later. All generated tests and code go on one branch named `feature/<Jira key>-<title-slug>` (for example `feature/SCRUM-6-build-a-responsive-configurable-feature-cards-section-in-react`), never on `main`. The project's own checks (`npm run lint`, `npm test`, `npm run build` and `npm run test:e2e`) run automatically on GitHub for every `feature/**` branch through `.github/workflows/code-checks.yml`, so Node.js is not needed on your computer. If you prefer to run them locally, the AI gives you the exact commands and fixes what you report back. See Part 3 of [`AI/docs/INSTALLATION.md`](AI/docs/INSTALLATION.md).
 
 ## Branches and pull requests
 

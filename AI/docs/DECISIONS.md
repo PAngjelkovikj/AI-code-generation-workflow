@@ -22,7 +22,7 @@ Each entry has: the decision, the options considered, why this option was chosen
 - The tests cannot run in the AI's own environment (no network). They run in GitHub Actions, as lint and build do.
 - A ticket with `tests: none` skips the stage.
 
-**Status.** Decided. The test-writer skill and the validator skill are not written yet.
+**Status.** Decided. The test-writer skill (stage 3) is written and the code generator is now stage 4 (D-8). The validator skill is not written yet.
 
 ## D-2: Vitest with React Testing Library, and Playwright (2026-12-15)
 
@@ -41,6 +41,8 @@ Each entry has: the decision, the options considered, why this option was chosen
 - Playwright over Cypress: it is the browser that Storybook's addon already uses, it can set the window to exact widths (the responsive ACs need this), and it runs in GitHub Actions without extra services.
 - Two layers because jsdom has no layout engine. It cannot check media queries or column counts, so layout ACs need a real browser.
 - The Next.js docs say that `async` Server Components are not fully supported by some unit-test tools, and recommend end-to-end tests for them. The test writer chooses Playwright for those.
+
+**Open point.** Vitest's own documentation recommends browser mode (a real browser) over jsdom for components that depend on CSS, focus or browser APIs. We use jsdom for content tests and Playwright for the rest, because it is fast and Next.js documents it. Storybook's Vitest addon, planned later, runs components in a real browser, which covers part of this. Revisit when Storybook is added.
 
 **Costs.**
 - More dev dependencies and a browser download in CI (the browser step adds time to every `Code/` branch).
@@ -62,7 +64,7 @@ Each entry has: the decision, the options considered, why this option was chosen
 
 **Decision.** Raise `@types/node` to 22 (installed 22.20.x). Do not use `--force` or `--legacy-peer-deps`, because they accept a mismatched dependency tree.
 
-**Why.** The CI workflow runs Node 22, so the type definitions now match the runtime. Vite 8 also needs Node 20.19 or newer, or 22.12 or newer, on the computer that runs the project.
+**Why.** The CI workflow ran Node 22 at the time, so the type definitions matched the runtime. (Superseded by D-7: Node and `@types/node` move to 24.) Vite 8 also needs Node 20.19 or newer, or 22.12 or newer, on the computer that runs the project.
 
 ## D-5: The check keeps its name (2026-12-15)
 
@@ -75,3 +77,35 @@ Each entry has: the decision, the options considered, why this option was chosen
 **Decision.** Changes under `AI/`, `.github/` and the docs never share a pull request with changes under `Code/`. Workflow branches are named `feature/SCRUM-0-<explanation>`, code branches `feature/<Jira key>-<ticket-title>`.
 
 **Why.** The tool and its output are reviewed, versioned and reverted separately. The check workflow skips lint, tests and build for a branch that changes nothing under `Code/`, and still reports green, so that the required check never waits.
+
+## D-7: Node 24 for CI and the project (2026-12-16)
+
+**Decision.** The checks workflow runs on Node 24 (`node-version: 24`, which resolves to the latest 24.x), and the project's `@types/node` moves from 22 to 24, with `engines` and `.nvmrc` pointing at Node 24.
+
+**Options.** Stay on Node 22 (which satisfies the packages' own requirements) or move to Node 24, the line the Next.js Vitest guide uses.
+
+**Why.**
+- The Next.js Vitest guide says Vitest 5 and jsdom 31 need a newer Node than Next.js's minimum, names Node 24.15 or later in the 24 line, and installs `@types/node@24` to match.
+- jsdom 31 requires `^22.22.2 || ^24.15.0 || >=26`, Vitest 5 requires `^22.12.0 || ^24.0.0 || >=26`. Node 22 therefore works, and the first CI runs on Node 22 were green, but it is not the version the documentation uses, and the packages' newest support sits on 22.22.2 and later. Using the documented version removes a source of failures that appear only in CI.
+- `@types/node` should match the runtime, so it moves with it.
+
+**Costs.** Anyone who runs the project needs Node 24.15 or later (an `.nvmrc` file and the `engines` field say so). The dependency tree is regenerated on the owner's computer, because the AI's environment cannot install packages. This is a change to `Code/`, and so it is a separate pull request from the workflow change, which is under `.github/` (D-6).
+
+**Sources.** Next.js docs, Vitest guide (https://nextjs.org/docs/app/guides/testing/vitest); `package-lock.json` engines fields.
+
+## D-8: Stage order and numbering (2026-12-16)
+
+**Decision.** The registry is: 1 design analysis, 2 ticket, 3 test writing (`test-writer`), 4 code generation (`code-generator`). A later stage will validate every acceptance criterion before the workflow moves on, and a documentation stage will follow. Code generation was stage 3 and is now stage 4.
+
+**Why.**
+- Test first (D-1) means tests exist before code.
+- Both stages stay optional. A ticket with `tests: none` skips stage 3. A user who wants only the ticket skips both. A user may skip tests and go straight to code, and the code generator then works as before.
+- Tests and code share one branch and one pull request per ticket (`feature/<Jira key>-<title-slug>`), so a reviewer sees the test and the code that satisfies it together. The workflow's own files go in separate pull requests (D-6).
+
+**Rules that keep the order honest.**
+- The code generator never edits tests. A test that contradicts the ticket goes back to stage 3 with the user.
+- The test writer does not set up Vitest or Playwright. Setting them up is a change to the project (D-3).
+- The browser tests reach a component through its entry on the Component Catalog page, so the test plan fixes the entry's slug and title, and the code generator must register exactly that.
+- Stage 3 is approved on a review of the tests against the ticket (they cannot pass without code). Stage 4 is approved on test, lint and build results.
+
+**Costs.** Stage numbers in the orchestrator's state block changed (orchestrator 1.7). The tests fail until the code exists, so a pushed test-only branch shows a red check; the skill therefore does not push on its own.
