@@ -7,7 +7,7 @@ Living document for the thesis project "End-to-End AI Workflow for Automated Cod
 The workflow turns technical requirements and designs into generated code and documentation. Each stage is a skill. One orchestrator skill governs all stages, runs them in order, and stops at manual checkpoints where the AI confirms details with the user before moving on.
 
 ```
-User input -> [Orchestrator: connector setup, delivery setup] -> Stage 1: design-analyzer (Miro) or figma-design-analyzer (Figma), optional -> checkpoint -> Stage 2: ticket-writer -> checkpoint -> delivery (Jira or manual) -> [Orchestrator: environment readiness; project-setup (stage P) when the project is missing or incomplete] -> Stage 3: test-writer, optional (tests first: plan checkpoint, then result checkpoint) -> Stage 4: code-generator, optional (plan checkpoint, then result checkpoint with test, lint and build results) -> (future stages) -> validation of the acceptance criteria and documentation
+User input -> [Orchestrator: connector setup, delivery setup] -> Stage 1: design-analyzer (Miro) or figma-design-analyzer (Figma), optional -> checkpoint -> Stage 2: ticket-writer -> checkpoint -> delivery (Jira or manual) -> [Orchestrator: environment readiness; project-setup (stage P) when the project is missing or incomplete] -> Stage 3: test-writer, optional (tests first: plan checkpoint, then result checkpoint) -> Stage 4: code-generator, optional (plan checkpoint, then result checkpoint with test, lint and build results) -> Stage 5: validator (checks A tests, B standards, C acceptance criteria; findings go to the code-generator's fix mode for up to 3 cycles; after a pass the user reviews and merges the pull request) -> (future stages) -> documentation
 ```
 
 ### Status
@@ -16,14 +16,15 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 | Skill | Role | Status | Version |
 |-------|------|--------|---------|
-| `codegen-orchestrator` | Governs the workflow | Created | 1.10 |
+| `codegen-orchestrator` | Governs the workflow | Created | 1.11 |
 | `design-analyzer` | Stage 1 (optional): Miro or images to design summary | Created | 1.1 |
 | `figma-design-analyzer` | Stage 1 (optional): Figma design to design summary | Created, tested on one live frame | 1.1 |
 | `ticket-writer` | Stage 2: requirements to ticket | Created | 1.3.1 |
 | `project-setup` | Stage P (optional, on demand, once per project): audits and sets up the Next.js project and its test tools | Created, not yet run | 1.0 |
 | `test-writer` | Stage 3 (optional): approved ticket to tests, before the code (test first) | Created, not yet run on a ticket | 1.0.2 |
-| `code-generator` | Stage 4 (optional): approved ticket and tests to code in an existing project | Created, run once on a test ticket (SCRUM-6, branch discarded) | 1.3.1 |
-| (future stages) | Validation of the acceptance criteria, documentation, Storybook tests | Not yet defined | - |
+| `code-generator` | Stage 4 (optional): approved ticket and tests to code in an existing project | Created, run once on a test ticket (SCRUM-6, branch discarded) | 1.4 |
+| `validator` | Stage 5 (optional): checks tests, the workflow's standards and every acceptance criterion; works with the code-generator's fix mode in a limited loop | Created, not yet run | 1.0 |
+| (future stages) | Documentation, Storybook tests | Not yet defined | - |
 
 ---
 
@@ -261,6 +262,8 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 **Outputs.** The files in the plan (including, for every UI component, a new entry in the project's Component Catalog), written into the project folder on a branch named `feature/<Jira key>-<title-slug>`; a report with a requirement coverage table (each REQ-n and the file that implements it); and the test, lint and build results. Nothing is committed or pushed unless the user approves.
 
+**Fix mode (from 1.4).** The orchestrator can start the skill in fix mode with the validator's findings. It applies only the findings routed to it, on the existing branch, with no plan checkpoint (the user approved the loop once), the smallest change that reaches each required outcome, no test changes, no new features or dependencies, and a commit and push to the ticket branch with the user's approval for the loop. It reports each finding as fixed or not fixed with the reason; the validator decides in its next round.
+
 **Process.**
 1. Read the project: `AGENTS.md`, `package.json`, `tsconfig.json` and the existing `src/` folders. Compare the project with the spec's stack and ask only when they disagree. Work out the branch `feature/<Jira key>-<title-slug>` from the ticket's key (ask for it if the ticket still says `TBD`).
 2. Check the spec is ready: no open questions, a file list, nothing missing that the spec depends on. If not, stop and send the user back to the ticket stage.
@@ -299,6 +302,47 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 ---
 
+## validator (Stage 5, optional)
+
+**Role.** Decides whether the generated code is done. It checks three things in a fixed order, and each must be clean before the next starts: (A) the automatic checks (lint, Vitest, Playwright, build) pass, (B) the changed code follows the workflow's own standards (Next.js, BEM CSS, Component Catalog), (C) every acceptance criterion of the ticket is fulfilled, with evidence. It only reads and judges: it never edits code or tests, never commits or pushes, and never changes Jira.
+
+**Triggers when.** Stage 4 is approved and the user wants validation, or when the orchestrator reaches stage 5. The stage is optional.
+
+**Inputs.** The approved ticket (Part 1 and the YAML spec), the approved tests and generation report, the project and the branch, earlier validation rounds with the manual checks the user already confirmed, and the code-generator's rule files, which check B reads. If those files are missing, the skill stops at that step, tells the user which skill to add, waits, and continues from that step.
+
+**Outputs.** A validation report per round (the three checks, the acceptance criteria table with evidence and a verdict) and numbered findings (F-1, F-2 ...), each with where it is, the rule or criterion it breaks, the outcome required and a route: `code-generator` (the code can fix it) or `user` (a test that contradicts the ticket, an unclear criterion, a rejected manual check, a broken environment). After a pass: the pull request link for the user's review, and after the user says it is merged, a read-only merge check.
+
+**Process.**
+1. Get the facts: the head commit of the branch, the pull request if one exists, earlier rounds.
+2. Check A: run the checks, or read the repository's automatic run for the head commit, or ask the user for the results. Results are labelled (run here, CI, reported by the user). Deleted, skipped or loosened tests are findings. Stop on any finding.
+3. Check B: read the changed files against `references/standards-checklist.md` (rules marked must block, rules marked should are advice). Stop on a blocking finding.
+4. Check C: for each criterion, the tests that cover it and their result, the code that implements it, the user's answer for manual checks (one specific question each), and the spec's deliverables and requirements.
+5. Report with a verdict: passed, findings for the code-generator, or needs the user.
+6. After a pass: ask whether the user is happy to review, give the pull request link, wait for the user to say it is merged, check the merge, and tell the orchestrator that the ticket can move to Done.
+
+**The fix loop (run by the orchestrator).** After each round with findings routed to `code-generator`, the orchestrator runs the code-generator in fix mode (see below), waits for the checks on the pushed commit and starts a new round from check A. The user approves the loop once (commit and push to the ticket branch only, up to 3 fix cycles, never `main`, never tests). The loop stops and asks the user when the cycles are used, when a finding needs the user, when a finding repeats unchanged after a fix, or when the checks cannot run. The options are another round with the user's guidance, sending a test back to stage 3, changing the ticket, accepting a finding as a known deviation, or stopping.
+
+**Jira statuses.** The ticket is In Progress while tests and code are generated, while the validator runs and during fix cycles. The orchestrator moves it to In Test when the validator has passed (the code waits for the user's review), back to In Progress if the user asks for changes, and to Done after the merge is checked. Each move is reported in one line with the link.
+
+**Design decisions.**
+- Fixed order of checks, because a failing earlier check makes the later ones meaningless.
+- The validator never edits anything. The author and the reviewer stay separate, and the findings format is the only hand-off.
+- Every "passed" says where it was seen. Counts the CI does not show (for example the Vitest count) are said to be unseen, not invented.
+- Every round starts again at check A, because a fix can break something that passed.
+- The code-generator's fix mode never changes tests, so the loop cannot pass by weakening a test.
+- The user reviews and merges. The skill only checks the merge afterwards.
+
+**Tested so far.** Not run on a ticket yet. SCRUM-7 (the Hero component) is the first candidate.
+
+**Files.**
+- `SKILL.md`: instructions.
+- `references/standards-checklist.md`: the checkable rules of check B, each with the code-generator rule it comes from and a must or should level.
+- `references/validation-report-template.md`: the report, the findings format, the review handover and the merge check.
+
+**Best practices.** See `BEST-PRACTICES.md`, section 8.
+
+---
+
 ## Compatibility notes
 
 - Skills follow the open Agent Skills format: a folder with a `SKILL.md` that starts with `name` and `description`, plus optional reference files. Claude imports them as ZIP files.
@@ -309,6 +353,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 | Date | Change |
 |------|--------|
+| 2026-12-17 | New skill `validator` 1.0 (stage 5), `code-generator` 1.4 (fix mode) and `codegen-orchestrator` 1.11 (stage 5, a fix loop of up to 3 cycles approved once, the stop options, the pull request handover and Jira status updates To Do, In Progress, In Test, Done). Backward compatible: without stage 5 the workflow runs as before |
 | 2026-12-17 | `codegen-orchestrator` 1.10: the full Jira ticket is shown only when it is created; status and sprint changes are reported as the new status plus a link, and content changes show only what changes. Backward compatible |
 | 2026-12-17 | `codegen-orchestrator` 1.9: in Jira mode the orchestrator asks, per ticket, whether the ticket goes into the current sprint or stays in the backlog, with an "always" answer that is remembered for the workflow and shown in the state block. Backward compatible |
 | 2026-12-17 | `codegen-orchestrator` 1.8.1, `test-writer` 1.0.2 and `code-generator` 1.3.1: the `description` line no longer contains angle brackets (`<Jira key>`, `<title-slug>`), and the orchestrator description is shortened from 1046 to 901 characters. Claude refuses to upload a skill whose description has XML-like tags or is over 1024 characters. `scripts/package.py` now checks both, so a bad description stops the build. No change in behavior |

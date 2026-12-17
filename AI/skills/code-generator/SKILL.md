@@ -1,6 +1,6 @@
 ---
 name: code-generator
-description: Generates the code for an approved ticket into an existing project. Reads the ticket's AI-readable spec, inspects the project (stack, folders, conventions), proposes a file plan for approval, writes only the planned files on the ticket's feature branch (feature/ followed by the Jira key and the title slug) following the Next.js and CSS (BEM) reference rules, registers each new UI component on the project's Component Catalog page and asks whether it should also get its own page under the catalog, makes the tests written by the test-writer stage pass (never editing them), then runs the project's tests, lint and build (or relies on the repository's automatic checks, or hands the user exact commands, when it cannot run them) and reports requirement coverage. Use when the user has an approved ticket and wants the implementation, or when the codegen-orchestrator reaches the code generation stage. Does not write or change tests or documentation, and does not commit or push.
+description: Generates the code for an approved ticket into an existing project. Reads the ticket's AI spec, inspects the project (stack, folders, conventions), proposes a file plan for approval, writes only the planned files on the ticket's feature branch (feature/ followed by the Jira key and the title slug) following the Next.js and CSS (BEM) reference rules, registers each new UI component on the project's Component Catalog page and asks whether it should also get its own page under the catalog, makes the tests written by the test-writer stage pass (never editing them), then runs the project's tests, lint and build (or relies on the repository's automatic checks) and reports requirement coverage. Also has a fix mode that applies the validator's numbered findings to the same branch. Use when the user has an approved ticket and wants the implementation, or when the codegen-orchestrator reaches the code generation or fix step. Does not write or change tests or documentation, and commits or pushes only with approval.
 ---
 
 # Code Generator
@@ -90,6 +90,21 @@ Show the report from `references/generation-report-template.md`:
 - Items left for later stages (validation, documentation).
 
 Ask the user to approve or request changes. Apply changes, re-run Step 5, and show an updated report. Do not call the stage done until the user approves.
+
+## Fix mode (a subset of the process, used by the validation loop)
+
+The validator reports numbered findings (F-1, F-2 and so on, in the format of its `references/validation-report-template.md`). Fix mode applies the findings whose route is `code-generator`, on the ticket's existing branch, and nothing else. The orchestrator starts it; it is not started on its own.
+
+**Inputs.** The findings list, the approved ticket, the approved tests, the branch, and the previous generation report (and earlier fix reports) for this ticket.
+
+**What stays the same.** Read the project first (Step 1 items 1 to 4, and switch to the existing branch, which is checked out clean or the work stops and the user is asked). The conventions in the two reference files apply. Never edit, skip, delete or loosen a test, never add a feature or prop the spec does not ask for, never change configuration files or add a dependency, never write to `main`.
+
+**What is different.**
+1. **No plan checkpoint.** Instead show a short fix list before writing: for each finding, the file or files you will change and the outcome it has to reach. The orchestrator already holds the user's approval for fix cycles, so do not wait, but stop and ask if a finding cannot be fixed within these limits.
+2. **Findings you do not fix.** A finding that needs a test changed, goes beyond the ticket, contradicts the spec, or whose required outcome you cannot reach without breaking another requirement is not fixed. Say so, with the reason, so that the orchestrator hands it to the user. Never "fix" a failing test by changing the test.
+3. **Smallest change.** Change only what the finding needs. A file outside the original plan is allowed only when the finding needs it (for example a missing deliverable); list it as an addition. Do not refactor or tidy anything else.
+4. **Verify.** Step 5 applies, with the commit and push that the user approved for the loop: commit to the ticket branch with a message that starts with the Jira key and names the findings (for example `SCRUM-7 Fix F-1 and F-2 from validation round 1`), push, and read the repository's checks for the new commit. Do not push without that approval, and never to another branch.
+5. **Fix report.** Show a short report: for each finding, fixed (with the file and what changed) or not fixed (with the reason), the commit, and the check results with their labels. Do not call the stage done: the validator decides in its next round.
 
 ## Quality bar
 
