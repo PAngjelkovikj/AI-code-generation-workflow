@@ -18,7 +18,8 @@ Every change to a skill must update this file and the version table and change l
 
 | Orchestrator | ticket-writer | design-analyzer | figma-design-analyzer | test-writer | code-generator | project-setup | validator | Notes |
 |--------------|---------------|-----------------|-----------------------|-------------|----------------|---------------|-----------|-------|
-| 1.11 | 1.3.1 | 1.1 | 1.1 | 1.0.2 | 1.4 | 1.0 | 1.0 | Current. Validation stage with a fix loop, and Jira status updates. |
+| 1.11 | 1.3.1 | 1.1 | 1.1 | 1.0.2 | 1.4 | 1.0 | 1.0.1 | Current. Validation stage with a fix loop, and Jira status updates. |
+| 1.11 | 1.3.1 | 1.1 | 1.1 | 1.0.2 | 1.4 | 1.0 | 1.0 | Superseded by validator 1.0.1. Same behavior; the Vitest count was not readable in CI. |
 | 1.10 | 1.3.1 | 1.1 | 1.1 | 1.0.2 | 1.3.1 | 1.0 | not available | Superseded by orchestrator 1.11. Short Jira updates: the full ticket is shown only when it is created. |
 | 1.9 | 1.3.1 | 1.1 | 1.1 | 1.0.2 | 1.3.1 | 1.0 | not available | Superseded by orchestrator 1.10. The orchestrator asks whether a new ticket goes into the current sprint or the backlog. |
 | 1.8.1 | 1.3.1 | 1.1 | 1.1 | 1.0.2 | 1.3.1 | 1.0 | not available | Superseded by orchestrator 1.9. Descriptions fixed so the skills can be uploaded to Claude. |
@@ -416,6 +417,19 @@ Pull request: #7. Date: 2026-12-16.
 - Upload `test-writer.zip` (built by `python3 AI/scripts/package.py`) next to the other skills. Use it with orchestrator 1.7 and `code-generator` 1.3. The project needs Vitest and Playwright set up.
 
 ## validator
+
+### 1.0.1 (from 1.0)
+
+Pull request: #14. Date: 2026-12-17.
+
+**Changed**
+- Check A now says that the CI annotations carry the Vitest result (counts and failed test names) as well as the Playwright result. This relies on the new "Report the Vitest result" step in `.github/workflows/code-checks.yml`, which is in the same pull request.
+- If a result has no count (for example because a repository still has the older workflow), the validator says so instead of inventing a number.
+
+**Breaking:** No. The behavior is the same.
+
+**Action required**
+- Upload the new version (delete the old one first if it is already uploaded). In another repository, copy the updated `code-checks.yml` too, or the Vitest count stays unavailable.
 
 ### 1.0 (new)
 

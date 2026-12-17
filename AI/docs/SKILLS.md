@@ -23,7 +23,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 | `project-setup` | Stage P (optional, on demand, once per project): audits and sets up the Next.js project and its test tools | Created, not yet run | 1.0 |
 | `test-writer` | Stage 3 (optional): approved ticket to tests, before the code (test first) | Created, not yet run on a ticket | 1.0.2 |
 | `code-generator` | Stage 4 (optional): approved ticket and tests to code in an existing project | Created, run once on a test ticket (SCRUM-6, branch discarded) | 1.4 |
-| `validator` | Stage 5 (optional): checks tests, the workflow's standards and every acceptance criterion; works with the code-generator's fix mode in a limited loop | Created, not yet run | 1.0 |
+| `validator` | Stage 5 (optional): checks tests, the workflow's standards and every acceptance criterion; works with the code-generator's fix mode in a limited loop | Created, not yet run | 1.0.1 |
 | (future stages) | Documentation, Storybook tests | Not yet defined | - |
 
 ---
@@ -296,7 +296,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 - `references/component-catalog.md`: how the Component Catalog is built, what gets registered, how to add an entry, the question about a component's own page, and what to do when the project has no catalog.
 - `references/generation-report-template.md`: the plan and report formats.
 
-**Repository file used by the skill.** `.github/workflows/code-checks.yml` (outside `AI/`): the GitHub Actions workflow that checks every `feature/**` branch (lint, component tests, build and browser tests). It is part of the repository, not of the skill package, and is documented here and in `BEST-PRACTICES.md`.
+**Repository file used by the skill.** `.github/workflows/code-checks.yml` (outside `AI/`): the GitHub Actions workflow that checks every `feature/**` branch (lint, component tests, build and browser tests). A step after the Vitest run writes the Vitest result as an annotation (counts and the names of failed tests), next to the Playwright one, so that the validator can read both. It is part of the repository, not of the skill package, and is documented here and in `BEST-PRACTICES.md`.
 
 **Best practices.** See `BEST-PRACTICES.md`, section 5.
 
@@ -353,6 +353,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 | Date | Change |
 |------|--------|
+| 2026-12-17 | `validator` 1.0.1 and the checks workflow: the workflow now writes the Vitest result (counts and failed test names) as a CI annotation, like Playwright, and the validator reads both. Wording change in the validator, no change in behavior |
 | 2026-12-17 | New skill `validator` 1.0 (stage 5), `code-generator` 1.4 (fix mode) and `codegen-orchestrator` 1.11 (stage 5, a fix loop of up to 3 cycles approved once, the stop options, the pull request handover and Jira status updates To Do, In Progress, In Test, Done). Backward compatible: without stage 5 the workflow runs as before |
 | 2026-12-17 | `codegen-orchestrator` 1.10: the full Jira ticket is shown only when it is created; status and sprint changes are reported as the new status plus a link, and content changes show only what changes. Backward compatible |
 | 2026-12-17 | `codegen-orchestrator` 1.9: in Jira mode the orchestrator asks, per ticket, whether the ticket goes into the current sprint or stays in the backlog, with an "always" answer that is remembered for the workflow and shown in the state block. Backward compatible |
