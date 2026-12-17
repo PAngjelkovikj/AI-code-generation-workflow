@@ -13,6 +13,7 @@ Started: <date>
 Connectors: <one entry per connector that applies, as "name: connected" or "name: missing, using fallback (<fallback>)", or "none needed">
 Delivery mode: <jira | manual>
 Jira target: <site, project key, board, issue type, AI spec placement - or "n/a" in manual mode>
+Sprint placement: <ask for each ticket | always current sprint | always backlog - or "n/a" in manual mode>
 Board check: <passed | gaps accepted (list) | mapped (list) | not run - or "n/a" in manual mode>
 Environment: <stage skills: all installed | missing (list)>; <GitHub access: connector | gh and git | files only | none, and what that allows>; <local tools: Node version reported | not needed | not checked>
 
@@ -67,6 +68,7 @@ Started: 2026-12-03
 Connectors: Jira: connected; Miro: connected
 Delivery mode: jira
 Jira target: Project PWD, board "PWD board", issue type Story, AI spec in description code block
+Sprint placement: always current sprint
 Board check: passed (To Do, In Progress, In Test, Done all present and on the board)
 Environment: stage skills: all installed; GitHub access: files only (cannot push or read check results); local tools: not needed
 
@@ -132,6 +134,7 @@ Started: 2026-12-03
 Connectors: Jira: missing, using fallback (manual copy); design tools: none needed
 Delivery mode: manual
 Jira target: n/a
+Sprint placement: n/a
 Board check: n/a
 Environment: stage skills: ticket-writer installed, test-writer and code-generator not needed (ticket only); GitHub access: none; local tools: not needed
 
