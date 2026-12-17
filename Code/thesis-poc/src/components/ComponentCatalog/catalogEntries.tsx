@@ -1,4 +1,5 @@
 import { HeroPreview } from "@/components/Hero/HeroPreview";
+import { OurNetworkPreview } from "@/components/OurNetwork/OurNetworkPreview";
 
 import type { CatalogEntry } from "./types";
 
@@ -19,6 +20,15 @@ export const catalogEntries: CatalogEntry[] = [
     ticket: "SCRUM-7",
     hasOwnPage: true,
     render: () => <HeroPreview />,
+  },
+  {
+    slug: "our-network",
+    title: "Our Network",
+    description:
+      "A centered call-to-action block with an eyebrow, a statement in two weights and two pill link buttons.",
+    ticket: "SCRUM-8",
+    hasOwnPage: false,
+    render: () => <OurNetworkPreview />,
   },
 ];
 
