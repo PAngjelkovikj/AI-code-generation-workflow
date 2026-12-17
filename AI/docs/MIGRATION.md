@@ -49,7 +49,7 @@ Every change to a skill must update this file and the version table and change l
 
 ### 1.8.1 (from 1.8)
 
-Pull request: #TBD. Date: 2026-12-17.
+Pull request: #10. Date: 2026-12-17.
 
 **Changed**
 - The `description` line in `SKILL.md` no longer contains angle brackets and is shortened from 1046 to 901 characters, so the skill can be uploaded to Claude (the upload is refused for XML-like tags and for descriptions over 1024 characters).
@@ -334,7 +334,7 @@ Pull request: #9. Date: 2026-12-16.
 
 ### 1.0.2 (from 1.0.1)
 
-Pull request: #TBD. Date: 2026-12-17.
+Pull request: #10. Date: 2026-12-17.
 
 **Changed**
 - The `description` line in `SKILL.md` no longer contains angle brackets, so the skill can be uploaded to Claude (the upload is refused for XML-like tags and for descriptions over 1024 characters).
@@ -374,7 +374,7 @@ Pull request: #7. Date: 2026-12-16.
 
 ### 1.3.1 (from 1.3)
 
-Pull request: #TBD. Date: 2026-12-17.
+Pull request: #10. Date: 2026-12-17.
 
 **Changed**
 - The `description` line in `SKILL.md` no longer contains angle brackets, so the skill can be uploaded to Claude (the upload is refused for XML-like tags and for descriptions over 1024 characters).
