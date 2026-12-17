@@ -50,7 +50,7 @@ Every change to a skill must update this file and the version table and change l
 
 ### 1.9 (from 1.8.1)
 
-Pull request: TBD. Date: 2026-12-17.
+Pull request: #12. Date: 2026-12-17.
 
 **Added**
 - When a ticket is delivered in Jira mode, the orchestrator reads the board's active sprint (read-only) and asks whether the ticket goes into the current sprint or stays in the backlog. The preview shows the answer, and the ticket is created in that place (in the sprint at creation, or moved into it right after).
