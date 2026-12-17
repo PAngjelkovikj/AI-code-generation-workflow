@@ -84,9 +84,41 @@ jobs:
         if: steps.changes.outputs.code_changed == 'true'
         run: npm run lint
 
+      # Naming the reporters replaces Vitest's defaults, so the default
+      # reporter and the github-actions reporter (annotations for failures)
+      # are listed again. The json reporter writes the results to a file that
+      # the next step turns into an annotation with the test counts.
       - name: Component tests (Vitest)
         if: steps.changes.outputs.code_changed == 'true'
-        run: npm test
+        run: npm test -- --reporter=default --reporter=github-actions --reporter=json --outputFile.json=vitest-results.json
+
+      # Playwright already reports its count as an annotation ("14 passed").
+      # Vitest does not, so this step does it, and names each failed test.
+      # It runs even when the tests failed, and never fails the job itself:
+      # the test step above decides whether the job passes.
+      - name: Report the Vitest result
+        if: always() && steps.changes.outputs.code_changed == 'true'
+        run: |
+          node - <<'EOF'
+          const fs = require("fs");
+          const file = "vitest-results.json";
+          if (!fs.existsSync(file)) {
+            console.log("::warning title=Vitest::No results file was written, so the test count is not available.");
+            process.exit(0);
+          }
+          const r = JSON.parse(fs.readFileSync(file, "utf8"));
+          const failed = [];
+          for (const suite of r.testResults ?? []) {
+            for (const t of suite.assertionResults ?? []) {
+              if (t.status === "failed") failed.push(t.fullName || t.title);
+            }
+          }
+          const line = `Vitest: ${r.numPassedTests} passed, ${r.numFailedTests} failed, ${r.numPendingTests ?? 0} skipped (${r.numTotalTests} tests)`;
+          console.log(`::notice title=Vitest::${line}`);
+          for (const name of failed) {
+            console.log(`::error title=Vitest test failed::${name}`);
+          }
+          EOF
 
       - name: Build
         if: steps.changes.outputs.code_changed == 'true'

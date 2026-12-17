@@ -244,7 +244,7 @@ The validator decides whether generated code is done, and works with the code-ge
 - **More than one project.** The workflow checks a single project folder (`Code/thesis-poc`). With several projects it should become a matrix over project folders.
 - **Setup for other stacks.** `project-setup` covers Next.js App Router only. Another framework needs its own checklist and templates.
 - **Storybook setup.** The checklist has no Storybook items yet. They are added with the Storybook skill.
-- **Test counts in CI.** The validator can read the Playwright count from the CI annotations but not the Vitest count; a green job only proves that `npm test` passed. A reporter that writes the count (a change under `.github/`) would let it show both numbers.
+- **Failure path of the Vitest annotation.** The annotation with the Vitest counts was seen on a passing run. The error line for each failed test has not been seen on a failing run yet.
 - **Mutation testing and coverage thresholds.** The test writer does not measure how good the tests are. A mutation tool (for example Stryker) and the research on coverage blind spots are candidates for the thesis evaluation.
 - **Tests in a real browser for components.** Vitest's documentation recommends browser mode over jsdom for components that depend on CSS, focus or browser APIs. The project uses jsdom for content tests and Playwright for the rest. Storybook's Vitest addon (planned) runs stories in a real browser.
 - **Visual regression tests** for design match. Today design match is a manual check.

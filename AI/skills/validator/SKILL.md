@@ -32,10 +32,10 @@ Needed: lint, the component tests (Vitest), the browser tests (Playwright) and t
 
 Pick the first route that works, as the code-generator does:
 1. **Run them yourself** if the platform gives you a shell with the project's dependencies: `npm run lint`, `npm test`, `npm run test:e2e`, `npm run build`.
-2. **Read the repository's automatic run** for the head commit (in this project the "Lint and build" job of `.github/workflows/code-checks.yml`): its conclusion, its annotations (they carry the Playwright result, for example "14 passed") and, for a failure, the failing step and its message. A green job means every step passed, because each step stops the job when it fails. If there is no run for the head commit, the commit is not pushed or the run has not finished: say so and wait. Do not push on your own.
+2. **Read the repository's automatic run** for the head commit (in this project the "Lint and build" job of `.github/workflows/code-checks.yml`): its conclusion, its annotations (they carry the Playwright result, for example "14 passed", and the Vitest result, for example "Vitest: 7 passed, 0 failed, 0 skipped (7 tests)", with an error line for each failed Vitest test) and, for a failure, the failing step and its message. A green job means every step passed, because each step stops the job when it fails. If there is no run for the head commit, the commit is not pushed or the run has not finished: say so and wait. Do not push on your own.
 3. **Ask the user** to run the commands and paste the results.
 
-Label each result: run here, CI (with the run link), or reported by the user. Never say a check passed that you did not see. If the tests were not counted (for example the Vitest count is not visible), say so instead of inventing a number.
+Label each result: run here, CI (with the run link), or reported by the user. Never say a check passed that you did not see. If a result carries no count (for example an annotation is missing because the workflow is an older one), say so instead of inventing a number.
 
 Check A also covers the tests themselves: every test file the test stage produced is still present and unchanged since the approved version (compare against the branch history). A deleted, skipped (`.skip`, `.only`, `xit`) or loosened test is a finding.
 
