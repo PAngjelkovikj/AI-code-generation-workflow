@@ -16,13 +16,13 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 | Skill | Role | Status | Version |
 |-------|------|--------|---------|
-| `codegen-orchestrator` | Governs the workflow | Created | 1.8 |
+| `codegen-orchestrator` | Governs the workflow | Created | 1.8.1 |
 | `design-analyzer` | Stage 1 (optional): Miro or images to design summary | Created | 1.1 |
 | `figma-design-analyzer` | Stage 1 (optional): Figma design to design summary | Created, tested on one live frame | 1.1 |
 | `ticket-writer` | Stage 2: requirements to ticket | Created | 1.3.1 |
 | `project-setup` | Stage P (optional, on demand, once per project): audits and sets up the Next.js project and its test tools | Created, not yet run | 1.0 |
-| `test-writer` | Stage 3 (optional): approved ticket to tests, before the code (test first) | Created, not yet run on a ticket | 1.0.1 |
-| `code-generator` | Stage 4 (optional): approved ticket and tests to code in an existing project | Created, run once on a test ticket (SCRUM-6, branch discarded) | 1.3 |
+| `test-writer` | Stage 3 (optional): approved ticket to tests, before the code (test first) | Created, not yet run on a ticket | 1.0.2 |
+| `code-generator` | Stage 4 (optional): approved ticket and tests to code in an existing project | Created, run once on a test ticket (SCRUM-6, branch discarded) | 1.3.1 |
 | (future stages) | Validation of the acceptance criteria, documentation, Storybook tests | Not yet defined | - |
 
 ---
@@ -309,6 +309,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 | Date | Change |
 |------|--------|
+| 2026-12-17 | `codegen-orchestrator` 1.8.1, `test-writer` 1.0.2 and `code-generator` 1.3.1: the `description` line no longer contains angle brackets (`<Jira key>`, `<title-slug>`), and the orchestrator description is shortened from 1046 to 901 characters. Claude refuses to upload a skill whose description has XML-like tags or is over 1024 characters. `scripts/package.py` now checks both, so a bad description stops the build. No change in behavior |
 | 2026-12-16 | Added `project-setup` 1.0 (stage P, optional and on demand: audits the Next.js project against a checklist, guides project creation, writes config and example test files on a branch with approval, hands the user the install commands). `codegen-orchestrator` 1.8: environment readiness check (stage skills installed, GitHub access, local tools), stage P in the registry, a project-ready condition before stages 3 and 4, `Environment` line and stage P block in the state template. `test-writer` 1.0.1: points to `project-setup` when the project has no test setup. Decisions in `DECISIONS.md` (D-9, D-10) |
 | 2026-12-16 | Added `test-writer` 1.0 (stage 3, optional: approved ticket to tests before the code, with an AC coverage table, a plan checkpoint, and the contract for the code generator; reference rules in `testing-conventions.md`). `code-generator` 1.3 is now stage 4: it works from the approved tests, never edits them, and reports test results next to lint and build. `codegen-orchestrator` 1.7: stage registry with tests first (stage 3 test writing, stage 4 code generation), state template with both stages, new handoff and avoid rules. The checks workflow and the project's `@types/node` move to Node 24 (see `DECISIONS.md`, D-7). Order of the stages decided in `DECISIONS.md` (D-1, D-8) |
 | 2026-12-15 | Repository and project, no skill changed: Vitest, React Testing Library and Playwright added to `Code/thesis-poc` with example tests; the checks workflow also runs `npm test` and `npm run test:e2e`; decision log `DECISIONS.md` added (test first, the test tools and why, `@types/node` 22, the unchanged check name, separate pull requests). The test-writer and validator skills are planned |
