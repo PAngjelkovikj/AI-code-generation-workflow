@@ -16,26 +16,27 @@ Every change to a skill must update this file and the version table and change l
 
 ## Compatibility
 
-| Orchestrator | ticket-writer | design-analyzer | figma-design-analyzer | test-writer | code-generator | project-setup | Notes |
-|--------------|---------------|-----------------|-----------------------|-------------|----------------|---------------|-------|
-| 1.10 | 1.3.1 | 1.1 | 1.1 | 1.0.2 | 1.3.1 | 1.0 | Current. Short Jira updates: the full ticket is shown only when it is created. |
-| 1.9 | 1.3.1 | 1.1 | 1.1 | 1.0.2 | 1.3.1 | 1.0 | Superseded by orchestrator 1.10. The orchestrator asks whether a new ticket goes into the current sprint or the backlog. |
-| 1.8.1 | 1.3.1 | 1.1 | 1.1 | 1.0.2 | 1.3.1 | 1.0 | Superseded by orchestrator 1.9. Descriptions fixed so the skills can be uploaded to Claude. |
-| 1.8 | 1.3.1 | 1.1 | 1.1 | 1.0.1 | 1.3 | 1.0 | Superseded by orchestrator 1.8.1. Environment checks and project setup. Cannot be uploaded to Claude. |
-| 1.7 | 1.3.1 | 1.1 | 1.1 | 1.0 | 1.3 | not available | Superseded by orchestrator 1.8. Tests first, no project setup stage. |
-| 1.6.1 | 1.3.1 | 1.1 | 1.1 | not available | 1.2 | not available | Superseded by orchestrator 1.7. Works without the test stage. |
-| 1.6.1 | 1.3.1 | 1.1 | 1.1 | not available | 1.1 | not available | Superseded by code-generator 1.2. |
-| 1.6 | 1.3.1 | 1.1 | 1.1 | not available | 1.0 | not available | Superseded by orchestrator 1.6.1 and code-generator 1.1. |
-| 1.5 | 1.3.1 | 1.1 | 1.1 | not available | not available | not available | Superseded by orchestrator 1.6. Works for tickets only. |
-| 1.4 | 1.3.1 | 1.1 | 1.1 | not available | not available | not available | Superseded by orchestrator 1.5. |
-| 1.4 | 1.3 | 1.1 | 1.1 | not available | not available | not available | Superseded by ticket-writer 1.3.1. |
-| 1.4 | 1.3 | 1.1 | 1.0 | not available | not available | not available | Superseded by figma-design-analyzer 1.1. |
-| 1.4 | 1.2 | 1.1 | 1.0 | not available | not available | not available | Superseded by ticket-writer 1.3. |
-| 1.3 | 1.2 | 1.1 | not available | not available | not available | not available | Superseded by orchestrator 1.4. |
-| 1.3 | 1.1 | 1.0 | not available | not available | not available | not available | Superseded by ticket-writer 1.2 and design-analyzer 1.1. |
-| 1.2 | 1.0 | not available | not available | not available | not available | not available | Superseded by orchestrator 1.3. |
-| 1.1 | 1.0 | not available | not available | not available | not available | not available | Superseded by orchestrator 1.2. |
-| 1.0 | 1.0 | not available | not available | not available | not available | not available | Superseded by orchestrator 1.1. |
+| Orchestrator | ticket-writer | design-analyzer | figma-design-analyzer | test-writer | code-generator | project-setup | validator | Notes |
+|--------------|---------------|-----------------|-----------------------|-------------|----------------|---------------|-----------|-------|
+| 1.11 | 1.3.1 | 1.1 | 1.1 | 1.0.2 | 1.4 | 1.0 | 1.0 | Current. Validation stage with a fix loop, and Jira status updates. |
+| 1.10 | 1.3.1 | 1.1 | 1.1 | 1.0.2 | 1.3.1 | 1.0 | not available | Superseded by orchestrator 1.11. Short Jira updates: the full ticket is shown only when it is created. |
+| 1.9 | 1.3.1 | 1.1 | 1.1 | 1.0.2 | 1.3.1 | 1.0 | not available | Superseded by orchestrator 1.10. The orchestrator asks whether a new ticket goes into the current sprint or the backlog. |
+| 1.8.1 | 1.3.1 | 1.1 | 1.1 | 1.0.2 | 1.3.1 | 1.0 | not available | Superseded by orchestrator 1.9. Descriptions fixed so the skills can be uploaded to Claude. |
+| 1.8 | 1.3.1 | 1.1 | 1.1 | 1.0.1 | 1.3 | 1.0 | not available | Superseded by orchestrator 1.8.1. Environment checks and project setup. Cannot be uploaded to Claude. |
+| 1.7 | 1.3.1 | 1.1 | 1.1 | 1.0 | 1.3 | not available | not available | Superseded by orchestrator 1.8. Tests first, no project setup stage. |
+| 1.6.1 | 1.3.1 | 1.1 | 1.1 | not available | 1.2 | not available | not available | Superseded by orchestrator 1.7. Works without the test stage. |
+| 1.6.1 | 1.3.1 | 1.1 | 1.1 | not available | 1.1 | not available | not available | Superseded by code-generator 1.2. |
+| 1.6 | 1.3.1 | 1.1 | 1.1 | not available | 1.0 | not available | not available | Superseded by orchestrator 1.6.1 and code-generator 1.1. |
+| 1.5 | 1.3.1 | 1.1 | 1.1 | not available | not available | not available | not available | Superseded by orchestrator 1.6. Works for tickets only. |
+| 1.4 | 1.3.1 | 1.1 | 1.1 | not available | not available | not available | not available | Superseded by orchestrator 1.5. |
+| 1.4 | 1.3 | 1.1 | 1.1 | not available | not available | not available | not available | Superseded by ticket-writer 1.3.1. |
+| 1.4 | 1.3 | 1.1 | 1.0 | not available | not available | not available | not available | Superseded by figma-design-analyzer 1.1. |
+| 1.4 | 1.2 | 1.1 | 1.0 | not available | not available | not available | not available | Superseded by ticket-writer 1.3. |
+| 1.3 | 1.2 | 1.1 | not available | not available | not available | not available | not available | Superseded by orchestrator 1.4. |
+| 1.3 | 1.1 | 1.0 | not available | not available | not available | not available | not available | Superseded by ticket-writer 1.2 and design-analyzer 1.1. |
+| 1.2 | 1.0 | not available | not available | not available | not available | not available | not available | Superseded by orchestrator 1.3. |
+| 1.1 | 1.0 | not available | not available | not available | not available | not available | not available | Superseded by orchestrator 1.2. |
+| 1.0 | 1.0 | not available | not available | not available | not available | not available | not available | Superseded by orchestrator 1.1. |
 
 ## How to upgrade a skill
 
@@ -48,6 +49,22 @@ Every change to a skill must update this file and the version table and change l
 ---
 
 ## codegen-orchestrator
+
+### 1.11 (from 1.10)
+
+Pull request: #13. Date: 2026-12-17.
+
+**Added**
+- Stage 5, validation: when stage 4 is approved the orchestrator asks whether to validate, asks once whether the code-generator may fix findings and commit and push to the ticket branch (up to 3 fix cycles, never `main`, never tests), and runs the `validator`.
+- The fix loop: findings routed to `code-generator` go to the code-generator's fix mode, then a new validation round starts from check A. The loop stops and asks the user when the cycles are used, a finding needs the user, a finding repeats after a fix, or the checks cannot run. The options are another round with guidance, sending a test back to stage 3, a change request on the ticket, accepting a finding as a known deviation, or stopping.
+- Handover: after a pass the orchestrator opens the pull request if there is none (with the user's approval of its title and description), gives the user the link, waits for the user to say it is merged, and moves the ticket to Done after the validator checks the merge.
+- Jira status updates: To Do at creation, In Progress when stage 3 or 4 starts (it stays In Progress through fix cycles and while the validator runs), In Test when the validator has passed, Done after the merge. Each is reported in one line with the link. In manual mode the orchestrator says which status to set.
+- The state block has a stage 5 block and a `Jira status` line. The environment check includes the `validator` skill.
+
+**Breaking:** No. A workflow that stops after stage 4 runs as before, and stage 5 is optional.
+
+**Action required**
+- Upload the new orchestrator, the new `validator` and `code-generator` 1.4 together (delete the old ones first if they are already uploaded).
 
 ### 1.10 (from 1.9)
 
@@ -398,7 +415,34 @@ Pull request: #7. Date: 2026-12-16.
 **Action required**
 - Upload `test-writer.zip` (built by `python3 AI/scripts/package.py`) next to the other skills. Use it with orchestrator 1.7 and `code-generator` 1.3. The project needs Vitest and Playwright set up.
 
+## validator
+
+### 1.0 (new)
+
+Pull request: #13. Date: 2026-12-17.
+
+**Added**
+- A new skill for stage 5 with three checks in a fixed order (automatic checks, the workflow's own standards, acceptance criteria), numbered findings with a route, the review handover and the merge check. It never edits files, commits or changes Jira.
+
+**Breaking:** No. It is a new, optional stage.
+
+**Action required**
+- Upload the `validator` ZIP. It reads the `code-generator`'s rule files, so install that skill too. If they are missing the validator stops and tells you.
+
 ## code-generator
+
+### 1.4 (from 1.3.1)
+
+Pull request: #13. Date: 2026-12-17.
+
+**Added**
+- Fix mode: applies the validator's findings that are routed to the code-generator, on the existing ticket branch, without a plan checkpoint (the orchestrator holds the user's approval for the loop), with the smallest change that reaches each required outcome. It never changes tests, never adds features, configuration or dependencies, and reports each finding as fixed or not fixed with the reason.
+- The `description` now mentions the fix mode and says the skill commits or pushes only with approval.
+
+**Breaking:** No. The normal stage works as before.
+
+**Action required**
+- Upload the new version (delete the old one first if it is already uploaded).
 
 ### 1.3.1 (from 1.3)
 

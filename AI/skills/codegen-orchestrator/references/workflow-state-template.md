@@ -54,6 +54,18 @@ Stage 4 - Code generation (code-generator, optional): <status>
   Skipped because: <reason, only if skipped, for example "ticket only">
   Open questions: <list, or "none">
 
+Stage 5 - Validation (validator, optional): <status>
+  Round: <n, or "not started"> on commit <short SHA>
+  Fix loop: <not asked | approved for up to 3 cycles (commit and push to the ticket branch) | declined>; cycles used: <0 to 3>
+  Checks: <A automatic checks | B standards | C acceptance criteria: passed, findings or skipped for each>
+  Findings left: <ids and routes, or "none">
+  Accepted deviations: <list, or "none">
+  Pull request: <link, or "none yet">; merged: <yes | no | not yet checked>
+  Skipped because: <reason, only if skipped>
+  Open questions: <list, or "none">
+
+Jira status: <To Do | In Progress | In Test | Done | n/a in manual mode>
+
 (Add one block per registered stage.)
 
 Next action: <what happens next and who needs to act>
@@ -98,6 +110,13 @@ Stage 4 - Code generation (code-generator, optional): pending
   Approved output: none yet
   Checks: n/a
   Open questions: none
+
+Stage 5 - Validation (validator, optional): pending
+  Round: not started
+  Fix loop: not asked; cycles used: 0
+  Pull request: none yet; merged: no
+
+Jira status: To Do
 
 Next action: User to answer the open question and approve or request changes to the ticket draft.
 ```

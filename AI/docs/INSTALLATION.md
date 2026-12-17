@@ -6,7 +6,7 @@ This guide is for people who are not technical. You do not need to write code or
 
 The workflow is a small set of instruction files, called skills. An AI assistant reads them and then follows them. You give it your requirements (and, if you have one, a design). It asks you questions, writes a ticket, and stops for your approval at every step. It never creates anything in Jira until you approve the exact content. If you want, it then writes the tests for the ticket first and then the code that has to pass them, in a project you already have, again stopping for your approval.
 
-There are seven skills:
+There are eight skills:
 
 | Skill | What it does | Needed? |
 |-------|--------------|---------|
@@ -17,8 +17,9 @@ There are seven skills:
 | `project-setup` | Checks your Next.js project and helps you set it up (Node version, test tools, config files, the automatic checks on GitHub) | Only if you want tests and code, and your project is new or not ready |
 | `test-writer` | Writes the automated tests for an approved ticket, before the code | Only if you want tests (a ticket can say it needs none) |
 | `code-generator` | Writes the code for an approved ticket in your existing project, so that the tests pass | Only if you want the code, not just the ticket |
+| `validator` | Checks the generated code (tests, the workflow's standards, every acceptance criterion), has the code fixed in a short loop, and hands you the pull request to review | Only if you want the code checked before you merge it. Install it together with `code-generator` |
 
-If you are unsure, install all seven. Skills you do not use do no harm.
+If you are unsure, install all eight. Skills you do not use do no harm.
 
 ## Before you start
 
@@ -36,7 +37,7 @@ You do not need any of the optional items to try the workflow.
 1. Open the project page on GitHub: https://github.com/PAngjelkovikj/AI-code-generation-workflow
 2. Click the green **Code** button, then **Download ZIP**.
 3. Open the downloaded file and extract it (on Windows right-click, **Extract All**; on a Mac, double-click it).
-4. Open the extracted folder, then open `AI`, then `skills`. You will see seven folders: `code-generator`, `codegen-orchestrator`, `design-analyzer`, `figma-design-analyzer`, `project-setup`, `test-writer` and `ticket-writer`.
+4. Open the extracted folder, then open `AI`, then `skills`. You will see eight folders: `code-generator`, `codegen-orchestrator`, `design-analyzer`, `figma-design-analyzer`, `project-setup`, `test-writer`, `ticket-writer` and `validator`.
 
 ## Part 2: Install in Claude
 
@@ -48,11 +49,11 @@ Claude needs each skill as its own ZIP file.
    - **Windows:** choose **Send to**, then **Compressed (zipped) folder**.
    - **Mac:** choose **Compress "codegen-orchestrator"**.
 2. You now have `codegen-orchestrator.zip` next to the folder.
-3. Repeat for `ticket-writer`, `design-analyzer`, `figma-design-analyzer`, `project-setup`, `test-writer` and `code-generator`.
+3. Repeat for `ticket-writer`, `design-analyzer`, `figma-design-analyzer`, `project-setup`, `test-writer`, `code-generator` and `validator`.
 
 Check: if you open one of the ZIP files, you should see the skill's folder, and inside it a file called `SKILL.md`. If you see the files directly without the folder, zip the folder again by right-clicking the folder itself, not the files inside it.
 
-(If you are comfortable with a terminal, run `python3 AI/scripts/package.py` from the project folder instead. It checks the skills and creates the seven ZIP files in `AI/dist`.)
+(If you are comfortable with a terminal, run `python3 AI/scripts/package.py` from the project folder instead. It checks the skills and creates the eight ZIP files in `AI/dist`.)
 
 ### Step 2: Turn on the setting Claude needs
 
@@ -66,10 +67,10 @@ If you use a Team or Enterprise plan, an owner of your organization has to turn 
 
 1. Go to **Customize**, then **Skills** (or open claude.ai/customize/skills).
 2. Click the **+** button, then **+ Create skill**, then **Upload a skill**.
-3. Choose one ZIP file. Repeat for each of the seven.
+3. Choose one ZIP file. Repeat for each of the eight.
 4. Make sure the switch next to each skill is on.
 
-Start with `codegen-orchestrator` and `ticket-writer`. Add the two design skills if you need them, and `project-setup`, `test-writer` and `code-generator` if you want tests and code.
+Start with `codegen-orchestrator` and `ticket-writer`. Add the two design skills if you need them, and `project-setup`, `test-writer` and `code-generator` if you want tests and code, and `validator` if you want the generated code checked before you merge it.
 
 ### Step 4: Connect your tools (optional)
 
@@ -165,7 +166,7 @@ The skills are plain text files, so other assistants can use them too. What diff
 
 ### Claude Code (for developers)
 
-Copy the seven skill folders from `AI/skills` into the `.claude/skills` folder in your home directory (or into `.claude/skills` inside a project to share them with a team). They load on their own, and you can also type `/codegen-orchestrator`. If you are signed in to Claude Code with the same account as claude.ai, skills you turned on in Claude also appear there.
+Copy the eight skill folders from `AI/skills` into the `.claude/skills` folder in your home directory (or into `.claude/skills` inside a project to share them with a team). They load on their own, and you can also type `/codegen-orchestrator`. If you are signed in to Claude Code with the same account as claude.ai, skills you turned on in Claude also appear there.
 
 ### ChatGPT
 
@@ -192,7 +193,7 @@ Pasting is slower, but the rules and the approval steps work the same way.
 
 | Problem | What to try |
 |---------|-------------|
-| The upload says the description cannot contain XML tags, or is too long | Update to the latest skills (orchestrator 1.8.1, test-writer 1.0.2, code-generator 1.3.1 or later) and make new ZIP files. `python3 AI/scripts/package.py` reports the problem before you upload |
+| The upload says the description cannot contain XML tags, or is too long | Update to the latest skills (orchestrator 1.8.1, test-writer 1.0.2, code-generator 1.3.1 or later; the validation stage needs orchestrator 1.11, code-generator 1.4 and the validator) and make new ZIP files. `python3 AI/scripts/package.py` reports the problem before you upload |
 | The upload is rejected | Check that the ZIP contains the skill folder (with `SKILL.md` inside), not loose files. Check that the folder name was not changed. |
 | There is no upload option | Turn on code execution (Part 2, Step 2). On Team or Enterprise plans, ask an owner to allow skill uploads. |
 | Claude does not use the workflow | Check that the skills are switched on, start a new chat, and say "Use the codegen workflow". |
