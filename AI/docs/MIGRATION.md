@@ -18,7 +18,8 @@ Every change to a skill must update this file and the version table and change l
 
 | Orchestrator | ticket-writer | design-analyzer | figma-design-analyzer | test-writer | code-generator | project-setup | Notes |
 |--------------|---------------|-----------------|-----------------------|-------------|----------------|---------------|-------|
-| 1.8 | 1.3.1 | 1.1 | 1.1 | 1.0.1 | 1.3 | 1.0 | Current. Environment checks and project setup. |
+| 1.8.1 | 1.3.1 | 1.1 | 1.1 | 1.0.2 | 1.3.1 | 1.0 | Current. Same behavior as the row below; descriptions fixed so the skills can be uploaded to Claude. |
+| 1.8 | 1.3.1 | 1.1 | 1.1 | 1.0.1 | 1.3 | 1.0 | Superseded by orchestrator 1.8.1. Environment checks and project setup. Cannot be uploaded to Claude. |
 | 1.7 | 1.3.1 | 1.1 | 1.1 | 1.0 | 1.3 | not available | Superseded by orchestrator 1.8. Tests first, no project setup stage. |
 | 1.6.1 | 1.3.1 | 1.1 | 1.1 | not available | 1.2 | not available | Superseded by orchestrator 1.7. Works without the test stage. |
 | 1.6.1 | 1.3.1 | 1.1 | 1.1 | not available | 1.1 | not available | Superseded by code-generator 1.2. |
@@ -45,6 +46,18 @@ Every change to a skill must update this file and the version table and change l
 ---
 
 ## codegen-orchestrator
+
+### 1.8.1 (from 1.8)
+
+Pull request: #10. Date: 2026-12-17.
+
+**Changed**
+- The `description` line in `SKILL.md` no longer contains angle brackets and is shortened from 1046 to 901 characters, so the skill can be uploaded to Claude (the upload is refused for XML-like tags and for descriptions over 1024 characters).
+
+**Breaking:** No. The behavior is unchanged.
+
+**Action required**
+- Upload the new version (delete the old one first if it is already uploaded). Skills built from an earlier version cannot be uploaded to Claude.
 
 ### 1.8 (from 1.7)
 
@@ -319,6 +332,18 @@ Pull request: #9. Date: 2026-12-16.
 
 ## test-writer
 
+### 1.0.2 (from 1.0.1)
+
+Pull request: #10. Date: 2026-12-17.
+
+**Changed**
+- The `description` line in `SKILL.md` no longer contains angle brackets, so the skill can be uploaded to Claude (the upload is refused for XML-like tags and for descriptions over 1024 characters).
+
+**Breaking:** No. The behavior is unchanged.
+
+**Action required**
+- Upload the new version (delete the old one first if it is already uploaded). Skills built from an earlier version cannot be uploaded to Claude.
+
 ### 1.0.1 (from 1.0)
 
 Pull request: #9. Date: 2026-12-16.
@@ -346,6 +371,18 @@ Pull request: #7. Date: 2026-12-16.
 - Upload `test-writer.zip` (built by `python3 AI/scripts/package.py`) next to the other skills. Use it with orchestrator 1.7 and `code-generator` 1.3. The project needs Vitest and Playwright set up.
 
 ## code-generator
+
+### 1.3.1 (from 1.3)
+
+Pull request: #10. Date: 2026-12-17.
+
+**Changed**
+- The `description` line in `SKILL.md` no longer contains angle brackets, so the skill can be uploaded to Claude (the upload is refused for XML-like tags and for descriptions over 1024 characters).
+
+**Breaking:** No. The behavior is unchanged.
+
+**Action required**
+- Upload the new version (delete the old one first if it is already uploaded). Skills built from an earlier version cannot be uploaded to Claude.
 
 ### 1.3 (from 1.2)
 

@@ -192,6 +192,7 @@ Pasting is slower, but the rules and the approval steps work the same way.
 
 | Problem | What to try |
 |---------|-------------|
+| The upload says the description cannot contain XML tags, or is too long | Update to the latest skills (orchestrator 1.8.1, test-writer 1.0.2, code-generator 1.3.1 or later) and make new ZIP files. `python3 AI/scripts/package.py` reports the problem before you upload |
 | The upload is rejected | Check that the ZIP contains the skill folder (with `SKILL.md` inside), not loose files. Check that the folder name was not changed. |
 | There is no upload option | Turn on code execution (Part 2, Step 2). On Team or Enterprise plans, ask an owner to allow skill uploads. |
 | Claude does not use the workflow | Check that the skills are switched on, start a new chat, and say "Use the codegen workflow". |

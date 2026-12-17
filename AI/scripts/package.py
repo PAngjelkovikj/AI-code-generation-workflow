@@ -25,6 +25,11 @@ def validate(skill_dir, name):
         return f"{name}: SKILL.md must start with name and description frontmatter"
     if match.group(1).strip() != name:
         return f"{name}: folder name does not match the name field ({match.group(1).strip()})"
+    description = match.group(2).strip()
+    if re.search(r"<[^>]*>", description):
+        return f"{name}: description must not contain angle-bracket tags (the uploader rejects them as XML)"
+    if len(description) > 1024:
+        return f"{name}: description is {len(description)} characters, the limit is 1024"
     return None
 
 
