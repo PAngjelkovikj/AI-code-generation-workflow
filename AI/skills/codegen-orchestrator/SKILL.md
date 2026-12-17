@@ -146,15 +146,16 @@ Late needs work as for connectors: if the user brings a stage or tool that was n
 ## Delivery step (after each approved ticket)
 
 **Jira mode.**
-1. Show a preview of what will be created: project, board, issue type, summary, and how the description and AI spec will be laid out. Convert formatting to what the Jira tool accepts (headings, lists, code blocks).
-2. Ask for explicit approval of the preview. Do not create anything before it.
-3. Create the issue. Put Part 1 (the human-readable ticket) in the description. Place Part 2 (the AI spec) as chosen at setup.
-4. Record the issue key and link in the workflow state block. Replace `TBD` in the AI spec's `ticket.id` with the real key, and update the issue so both parts agree.
-5. Tell the user the key and link.
-6. If creation fails, report the error as received, do not retry in a loop, and offer the manual option.
+1. Work out where the ticket goes. Look up the board's active sprint with a read-only call and ask the user, for this ticket: pull it into the current sprint (name the sprint), or leave it in the backlog? If the board has no active sprint, say so and offer the backlog. If the user answers "always the current sprint" or "always the backlog", use that answer for every later ticket in this workflow without asking again, still name the sprint in the preview, and record it in the state block. The user can change it at any time. If a sprint has passed its end date but is still active, say so in the preview and use it only if the user chose the current sprint.
+2. Show a preview of what will be created: project, board, issue type, sprint or backlog, summary, and how the description and AI spec will be laid out. Convert formatting to what the Jira tool accepts (headings, lists, code blocks).
+3. Ask for explicit approval of the preview. Do not create anything before it.
+4. Create the issue. Put Part 1 (the human-readable ticket) in the description. Place Part 2 (the AI spec) as chosen at setup. Put it in the chosen sprint when the tool can do that at creation, otherwise move it into the sprint right after creation. Leave the backlog choice as the tool's default.
+5. Record the issue key, link and sprint placement in the workflow state block. Replace `TBD` in the AI spec's `ticket.id` with the real key, and update the issue so both parts agree.
+6. Tell the user the key, link and where the ticket is (sprint name or backlog).
+7. If creation fails, report the error as received, do not retry in a loop, and offer the manual option.
 
 **Manual mode.**
-1. Present Part 1 and Part 2 each in its own fenced block, clearly labeled, ready to copy. Mention the Jira issue type that was assumed.
+1. Present Part 1 and Part 2 each in its own fenced block, clearly labeled, ready to copy. Mention the Jira issue type that was assumed, and ask whether the user will put the ticket in the current sprint or leave it in the backlog, so that the state block is right.
 2. Tell the user where Part 2 should go (description code block or attachment, as chosen at setup).
 3. Ask the user, optionally, to paste back the Jira key once created. If they do, record it in the state block and give them the AI spec with `ticket.id` updated. If they do not, leave `ticket.id` as `TBD` and continue.
 
