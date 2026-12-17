@@ -52,7 +52,7 @@ Every change to a skill must update this file and the version table and change l
 
 ### 1.11 (from 1.10)
 
-Pull request: TBD. Date: 2026-12-17.
+Pull request: #13. Date: 2026-12-17.
 
 **Added**
 - Stage 5, validation: when stage 4 is approved the orchestrator asks whether to validate, asks once whether the code-generator may fix findings and commit and push to the ticket branch (up to 3 fix cycles, never `main`, never tests), and runs the `validator`.
@@ -419,7 +419,7 @@ Pull request: #7. Date: 2026-12-16.
 
 ### 1.0 (new)
 
-Pull request: TBD. Date: 2026-12-17.
+Pull request: #13. Date: 2026-12-17.
 
 **Added**
 - A new skill for stage 5 with three checks in a fixed order (automatic checks, the workflow's own standards, acceptance criteria), numbered findings with a route, the review handover and the merge check. It never edits files, commits or changes Jira.
@@ -433,7 +433,7 @@ Pull request: TBD. Date: 2026-12-17.
 
 ### 1.4 (from 1.3.1)
 
-Pull request: TBD. Date: 2026-12-17.
+Pull request: #13. Date: 2026-12-17.
 
 **Added**
 - Fix mode: applies the validator's findings that are routed to the code-generator, on the existing ticket branch, without a plan checkpoint (the orchestrator holds the user's approval for the loop), with the smallest change that reaches each required outcome. It never changes tests, never adds features, configuration or dependencies, and reports each finding as fixed or not fixed with the reason.
