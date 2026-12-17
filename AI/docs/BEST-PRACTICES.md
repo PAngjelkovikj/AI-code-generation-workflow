@@ -13,8 +13,9 @@ How to read the tables: **Practice** is the idea, **In the skill** says how it s
 5. [code-generator](#5-code-generator)
 6. [test-writer](#6-test-writer)
 7. [project-setup](#7-project-setup)
-8. [Practices not applied yet](#8-practices-not-applied-yet)
-9. [General references](#9-general-references)
+8. [validator](#8-validator)
+9. [Practices not applied yet](#9-practices-not-applied-yet)
+10. [General references](#10-general-references)
 
 ---
 
@@ -51,6 +52,7 @@ How to read the tables: **Practice** is the idea, **In the skill** says how it s
 | Board check | Jira mode compares the board and workflow against the statuses To Do, In Progress, In Test and Done and offers fix, map or accept | Tickets created into an unsuitable board would break later steps; the workflow reads but never edits a board | general |
 | Explicit approval before external writes | A preview of the exact Jira content, an approval, then creation; on failure the error is reported once and no retry loop starts | Writes to shared systems are hard to undo | general |
 | Ask where a ticket goes | In Jira mode the orchestrator reads the active sprint and asks whether the ticket goes into the current sprint or the backlog; an "always" answer is remembered for the workflow and recorded in the state block | Sprint placement changes what the team sees and plans around, and teams differ on it; one remembered answer avoids asking on every ticket (user decision, 2026-12-17) | general (explicit decisions on shared boards) |
+| Status follows the work, reported briefly | In Jira mode the orchestrator moves the ticket To Do, In Progress (stage 3 or 4 starts, and through fix cycles), In Test (the validator has passed), Done (after the merge is checked), each reported as one line with the link; manual mode says which status to set | The board shows the real state without the user having to update it, and a status line does not need the whole ticket reprinted | user decision, 2026-12-17 |
 | Contract between stages | The approved output of a stage is passed on unchanged; changes go back to the stage that owns them | Stages do not drift apart or rewrite each other's work | general |
 | Honest verification status | Stage 4 is not approved while tests, lint and build are unconfirmed, unless the user explicitly accepts unchecked code; the state block records which case applies | A claim that code builds must rest on a real run | general |
 | Tests before code | The registry puts test writing (stage 3) before code generation (stage 4), skips it when the spec says `tests: none`, and passes the approved tests to the code generator unchanged; the code generator never edits them | The tests, written from the ticket, are an independent goal for the code (see section 6) | test-driven development (general); research on AI-written tests |
@@ -215,14 +217,34 @@ Sources marked "docs" were read in December 2026 (Next.js Testing, Vitest and Pl
 
 ---
 
-## 8. Practices not applied yet
+## 8. validator
+
+The validator decides whether generated code is done, and works with the code-generator's fix mode in a limited loop. The sources "user decision" are the project owner's design decisions of 2026-12-17; "general" are widely used engineering practices.
+
+| Practice | How the skill applies it | Why | Source |
+|----------|--------------------------|-----|--------|
+| Fixed order of checks | A (tests, lint, build), then B (standards), then C (acceptance criteria); a failing check stops the run | Judging the standards while tests fail, or the criteria while the standards fail, wastes effort and hides the real problem | user decision |
+| Evidence for every verdict | Each result is labelled run here, CI (with the run) or reported by the user; counts that CI does not show are said to be unseen | A claim of "passed" without a source cannot be checked | general (verifiable evidence) |
+| The reviewer does not edit | The validator never changes code, tests, the ticket or Jira; its output is a report and findings | Keeping the author and the reviewer apart avoids a reviewer who marks their own work | general (separation of duties in review) |
+| Findings in one fixed format with a route | Each finding has where, the rule or criterion, the problem, the required outcome and a route (`code-generator` or `user`) | The code-generator can act without guessing, and problems that only the user can decide never reach it | user decision |
+| Tests are never the thing that changes | Deleted, skipped or loosened tests are a finding in check A, and the fix mode never edits tests | A loop that can weaken a test would pass for the wrong reason | general (tests as the specification); user decision |
+| Every round starts at check A | A new round re-runs all checks on the newest commit | A fix can break something that passed before | general (regression testing) |
+| Bounded fix loop | Up to 3 fix cycles, approved once by the user for commits and pushes to the ticket branch only; it stops early when a finding needs the user, repeats unchanged, or the checks cannot run | Automatic repair should not wander, and the user keeps the decision when it does not converge | user decision |
+| The user decides when the loop stops | After the loop ends without a pass, the options are another round with guidance, send a test back, change the ticket, accept a deviation, or stop | The ticket and the tests are the user's contract | user decision |
+| Manual checks asked as one specific question | What to open, at which width, and what to compare, and the answer is reused until the code behind it changes | What a test cannot judge (for example design match) still needs a human, and a vague question gets a vague answer | general |
+| Standards from the rule files, not from memory | Check B reads the code-generator's rule files and the checklist ties each item to its source; if the files are missing it waits and continues from that step | The code is judged by the same rules it was written by | user decision |
+| Human review and merge | The skill gives the pull request link, waits, checks the merge read-only and only then lets the ticket move to Done | The merge is the user's decision | user decision; general (code review before merge) |
+
+---
+
+## 9. Practices not applied yet
 
 - **Documentation stage.** The code generator and the test writer leave it out on purpose. When it exists, add its practices here.
 - **Gaps in the protection of `main`.** The repository is public and `main` has branch protection: a pull request with 1 approving review and review from the code owner (`.github/CODEOWNERS`), the branch up to date, the required status check "Lint and build (Code/thesis-poc)" from GitHub Actions, no force pushes and no deletion. "Include administrators" is off, so the owner can bypass all of it, and a sole contributor cannot give the one approval. Both are GitHub repository settings that the skills cannot change. Decision of the owner (2026-12-06): administrators stay able to bypass the rules, and the single approval is overridden manually when a pull request needs merging. The required lint and build check therefore protects against accidental merges of failing code, not against a deliberate bypass.
 - **More than one project.** The workflow checks a single project folder (`Code/thesis-poc`). With several projects it should become a matrix over project folders.
 - **Setup for other stacks.** `project-setup` covers Next.js App Router only. Another framework needs its own checklist and templates.
 - **Storybook setup.** The checklist has no Storybook items yet. They are added with the Storybook skill.
-- **Validator stage.** Nothing yet checks that every AC is met before the workflow moves on. Planned: a skill that reads the ticket, the tests and their results, and reports each AC as met, not met or manual. Tests and the coverage table of `test-writer` already give it the evidence.
+- **Test counts in CI.** The validator can read the Playwright count from the CI annotations but not the Vitest count; a green job only proves that `npm test` passed. A reporter that writes the count (a change under `.github/`) would let it show both numbers.
 - **Mutation testing and coverage thresholds.** The test writer does not measure how good the tests are. A mutation tool (for example Stryker) and the research on coverage blind spots are candidates for the thesis evaluation.
 - **Tests in a real browser for components.** Vitest's documentation recommends browser mode over jsdom for components that depend on CSS, focus or browser APIs. The project uses jsdom for content tests and Playwright for the rest. Storybook's Vitest addon (planned) runs stories in a real browser.
 - **Visual regression tests** for design match. Today design match is a manual check.
@@ -231,7 +253,7 @@ Sources marked "docs" were read in December 2026 (Next.js Testing, Vitest and Pl
 
 ---
 
-## 9. General references
+## 10. General references
 
 Cited by name for the bibliography. Check them before citing.
 

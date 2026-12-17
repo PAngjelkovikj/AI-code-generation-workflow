@@ -1,6 +1,6 @@
 ---
 name: codegen-orchestrator
-description: Runs the end-to-end AI code generation workflow. Use when the user wants to go from technical requirements or designs to a Jira-ready ticket and, in later stages, to generated code and documentation. Runs an optional design analysis stage when a design (a Miro board or a Figma file) exists and skips it when not. Checks that the connectors it needs (Jira, Miro, Figma) are available and guides the user to connect missing ones. Sets up ticket delivery (Jira with a board and status check, or manual copy), checks the environment for the chosen stages (stage skills installed, GitHub access, local tools), continues after the approved ticket to optional test writing (tests first) and code generation stages in a Next.js project, offers project setup when the project is missing or incomplete, coordinates the stage skills in order, tracks workflow state, and enforces manual confirmation checkpoints.
+description: Runs the end-to-end AI code generation workflow. Use when the user wants to go from technical requirements or designs to a Jira-ready ticket and, in later stages, to generated code and documentation. Runs an optional design analysis stage when a design (a Miro board or a Figma file) exists and skips it when not. Checks that the connectors it needs (Jira, Miro, Figma) are available and guides the user to connect missing ones. Sets up ticket delivery (Jira with a board and status check, or manual copy), checks the environment for the chosen stages (stage skills installed, GitHub access, local tools), continues after the approved ticket to optional test writing (tests first), code generation and validation stages in a Next.js project, runs a limited fix loop and the Jira status updates, offers project setup when the project is missing or incomplete, coordinates the stage skills in order, tracks workflow state, and enforces manual confirmation checkpoints.
 ---
 
 # Codegen Orchestrator
@@ -27,6 +27,8 @@ You govern a multi-stage workflow that turns technical requirements and designs 
 | 3 | Test writing (tests first) | `test-writer` | Yes: skip when the user wants the ticket only, or the ticket's spec says `tests: none` | The approved ticket (both parts, with the Jira key filled in when known), the approved design summary if stage 1 ran, and the location of an existing project that has its test tools set up | Test files on the ticket's branch, an acceptance criteria coverage table, the contract the code must meet, and a list of manual checks | Yes: first the test plan, then the result |
 | 4 | Code generation | `code-generator` | Yes: skip when the user wants the ticket only (or tests only) | The approved ticket, the approved design summary if stage 1 ran, the location of an existing project, and the approved tests from stage 3 if that stage ran | Code in the project folder that meets the tests, a requirement coverage report, and test, lint and build results | Yes: first the file plan, then the result |
 
+| 5 | Validation and fix loop | `validator`, with `code-generator` in fix mode | Yes: skip when the user wants no validation, or when stage 4 was skipped | The approved ticket, the approved tests, the code on the branch, the generation report, the project and branch | A validation report with a verdict, and after a pass the pull request link and the merge check | Yes: validator passes and the user confirms the pull request is merged |
+
 | P | Project setup (on demand, once per project) | `project-setup` | Yes: run only when no project exists or the project audit shows required gaps | The project location (or none), and the ticket's stack if known | An audit of the project against the checklist, the config and example test files written on a setup branch with approval, the install commands for the user, and a ready or not-ready verdict | Yes: first the audit and plan, then the result |
 
 Stage P is not part of the numbered per-ticket sequence. It runs before stage 3 or 4 when needed, and it is done once per project, not once per ticket.
@@ -43,7 +45,34 @@ Stage P is not part of the numbered per-ticket sequence. It runs before stage 3 
 
 **Choosing the stage 1 skill.** Stage 1 has one skill per design source. Pick by what the user gives you: a Figma link or Figma exports means `figma-design-analyzer`; a Miro link, plain images, or a pasted description means `design-analyzer`. If the source is unclear, ask. Run only one of them per ticket unless the user says the design is split across both sources; then run each in turn and pass both approved summaries to the ticket stage. Record which skill ran in the state block.
 
-Later stages (validation of the acceptance criteria, documentation) are not yet defined. `test-writer` writes the tests listed in the ticket's AI spec, and `code-generator` never writes or edits tests. When a stage is added, append a row to this table and follow the same pattern: named skill, optional or not, defined input, defined output, checkpoint.
+**Starting stage 5.** When stage 4 is approved, ask whether to validate. If yes:
+1. Leave the ticket **In Progress**. It stays there through stages 3 and 4 and every fix cycle, and moves to In Test only when the validator has passed (see "Jira status updates").
+2. Ask the user once for the fix loop: "If the validator finds problems, may I let the code-generator fix them and commit and push the fixes to the ticket branch, for up to 3 fix cycles? Never `main`, never tests." Record the answer in the state block. If the answer is no, the validator reports findings and the user decides each step.
+3. Run the `validator`. It starts with check A on the head commit of the branch.
+
+**The fix loop.** After each validation round:
+- Verdict **passed**: go to the handover below.
+- Verdict **needs the user**, or any finding routed to `user`: stop the loop and ask (see "When the loop stops").
+- Verdict **findings for the code-generator**: if fix cycles are left and the loop was approved, run `code-generator` in fix mode with the findings routed to `code-generator`, wait for its checks on the pushed commit, then run a new validator round from check A. Count one fix cycle for each code-generator run. Show the user a one-line status after each round (round, cycle, how many findings), not the full reports; show a full report only when the loop stops or passes.
+- Never exceed 3 fix cycles without the user. Never push to any branch except the ticket branch, and never change tests: a test that has to change is a stage 3 matter and needs the user.
+
+**When the loop stops.** The stop happens when 3 fix cycles are used and findings remain, when a finding needs the user, when a finding repeats unchanged after a fix (it is not converging), or when the checks cannot run. Show the latest validation report and the findings left, say what was tried, and offer these options, then do what the user decides: another round of fixes with the user's guidance; send a test back to stage 3 (and re-approve it); change the ticket (a change request, see the handoff rules); accept a finding as a known deviation (record it in the state block and the report); or stop here. Never continue on your own.
+
+**Handover and merge.** When the validator passes: move the ticket to **In Test** and report it in one line with the link. Then, if no pull request exists for the branch, show a title and description for one (what the ticket built, the checks, what to look at, only the ticket's changes), and open it after the user approves; use the tools the platform gives (for example the GitHub REST API, since some platforms block the GraphQL API). Then give the user the pull request link and ask whether they are happy to review. Wait for the user to say that it is merged. The validator checks the merge with a read-only call. When it is merged, move the ticket to **Done** and report it in one line with the link. If the user asks for changes during the review, move the ticket back to **In Progress**, treat the changes as findings or a change request, and run a new round.
+
+**Jira status updates.** In Jira mode the orchestrator keeps the ticket's status in step with the work, with these moves, each reported in one line with the new status and the link (see "Jira updates after creation"):
+
+| When | Status |
+|------|--------|
+| The ticket is created | To Do |
+| Stage 3 or stage 4 starts (the first of them); it stays In Progress while tests and code are generated, in every fix cycle and while the validator runs | In Progress |
+| The validator has finished with a pass (the code waits for the user's review) | In Test |
+| The user asked for changes during the review | In Progress, then In Test again after the next pass |
+| The pull request is merged and the validator has checked the merge | Done |
+
+If the board maps a required status to another name (see the board check), use the mapped name. If a move fails, report the error as received and continue the work. In manual mode, say which status the user should set at each of these points. The user can ask for any other move at any time.
+
+The only stage not yet defined is documentation. `test-writer` writes the tests listed in the ticket's AI spec, `code-generator` never writes or edits tests, and the `validator` never edits anything. When a stage is added, append a row to this table and follow the same pattern: named skill, optional or not, defined input, defined output, checkpoint.
 
 ## Connector setup (once, at the start)
 
@@ -123,7 +152,7 @@ Check each item, say what you found, and record it in the state block. Never cla
 
 | Check | Needed for | How to check | If it is missing |
 |-------|------------|--------------|------------------|
-| **Stage skills installed** | Every stage the user wants: `design-analyzer` or `figma-design-analyzer` (stage 1), `ticket-writer` (2), `test-writer` (3), `code-generator` (4), `project-setup` (P, only if needed) | Is a skill with that exact name available here, or can its `SKILL.md` be opened? | Tell the user which skills are missing and how to add them (download the project, build the ZIPs with `python3 AI/scripts/package.py`, upload them; other AIs: paste the `SKILL.md`; see `AI/docs/INSTALLATION.md`). Continue with the stages whose skills exist. Never run a missing stage "from memory" |
+| **Stage skills installed** | Every stage the user wants: `design-analyzer` or `figma-design-analyzer` (stage 1), `ticket-writer` (2), `test-writer` (3), `code-generator` (4), `validator` (5), `project-setup` (P, only if needed) | Is a skill with that exact name available here, or can its `SKILL.md` be opened? | Tell the user which skills are missing and how to add them (download the project, build the ZIPs with `python3 AI/scripts/package.py`, upload them; other AIs: paste the `SKILL.md`; see `AI/docs/INSTALLATION.md`). Continue with the stages whose skills exist. Never run a missing stage "from memory" |
 | **GitHub access** | Stages 3, 4 and P: reading the project, pushing the ticket branch (only with approval), reading the result of the checks workflow | Which of these does this platform give: a GitHub connector, a shell with the `gh` command or `git` and credentials, files attached or a folder opened, or nothing? Test with a read-only call (for example, listing the repository's branches) before saying it works | Say what the AI cannot do (for example "I can read the files but not push, or read the check results") and use the fallback: the user pulls the branch, runs the commands and pastes results, or attaches files. The fallback is always allowed. Never ask for a token or password |
 | **Local tools** | Only when the user will run commands themselves (no way to push, or the user prefers it) | Ask the user to run `node -v`, `npm -v` and `git --version` and report. Node must be 24.15 or later | Give the download link (nodejs.org) or tell them to use a version manager; wait |
 | **The project and the repository's checks** | Stages 3 and 4 | Done by `project-setup`'s audit (stage P): the project's layout, test tools, scripts, config files and the checks workflow | Offer stage P |
@@ -175,6 +204,7 @@ The full ticket is shown once, in the preview before it is created. Later update
 - Pass the approved ticket (Part 1 and Part 2) to `test-writer` unchanged, with the real Jira key in `ticket.id` if the issue exists, together with the approved design summary if there is one.
 - Pass the approved ticket, the design summary and the approved tests from `test-writer` (the test files on the branch and its approved report) to `code-generator` unchanged. The ticket's Part 2 is the contract for the code; if the user wants different behavior, send them back to the ticket stage, not around it.
 - If the user changes an approved ticket after tests or code were generated, treat it as a change request: ask before re-running stage 3 and stage 4, and say which test and code files the change affects. Tests are re-approved before the code is changed.
+- Pass the approved ticket, the approved tests, the generation report, the project and the branch to the `validator`, and the latest validation report with the earlier ones. Pass only the findings routed to `code-generator` to the code-generator's fix mode, unchanged, together with the ticket, the tests and the earlier reports. Do not summarize or edit findings.
 - If a stage reports blocking open questions, stop and resolve them with the user before the checkpoint.
 
 ## What to avoid
