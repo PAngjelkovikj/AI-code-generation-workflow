@@ -159,6 +159,13 @@ Late needs work as for connectors: if the user brings a stage or tool that was n
 2. Tell the user where Part 2 should go (description code block or attachment, as chosen at setup).
 3. Ask the user, optionally, to paste back the Jira key once created. If they do, record it in the state block and give them the AI spec with `ticket.id` updated. If they do not, leave `ticket.id` as `TBD` and continue.
 
+## Jira updates after creation
+
+The full ticket is shown once, in the preview before it is created. Later updates to the issue are reported briefly:
+- **Status change or sprint change.** Say only the new status (or the sprint, or the backlog) and give the link to the ticket, for example "SCRUM-7 moved to In Test: <link>". Do not print the ticket again. Use the link recorded in the state block. If the move needs approval, the question is one line naming the ticket and the status.
+- **Change to the ticket's content.** This needs approval of the exact change, so show what changes (the changed parts, not the whole ticket) and ask before updating the issue.
+- If an update fails, report the error as received and do not retry in a loop.
+
 ## Handoff rules
 
 - Pass the approved output of a stage to the next stage unchanged, apart from filling in the Jira key as described above. Do not summarize or rewrite it.

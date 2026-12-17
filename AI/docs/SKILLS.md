@@ -16,7 +16,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 | Skill | Role | Status | Version |
 |-------|------|--------|---------|
-| `codegen-orchestrator` | Governs the workflow | Created | 1.9 |
+| `codegen-orchestrator` | Governs the workflow | Created | 1.10 |
 | `design-analyzer` | Stage 1 (optional): Miro or images to design summary | Created | 1.1 |
 | `figma-design-analyzer` | Stage 1 (optional): Figma design to design summary | Created, tested on one live frame | 1.1 |
 | `ticket-writer` | Stage 2: requirements to ticket | Created | 1.3.1 |
@@ -309,6 +309,7 @@ Version-to-version changes, compatibility, and upgrade steps are recorded in `MI
 
 | Date | Change |
 |------|--------|
+| 2026-12-17 | `codegen-orchestrator` 1.10: the full Jira ticket is shown only when it is created; status and sprint changes are reported as the new status plus a link, and content changes show only what changes. Backward compatible |
 | 2026-12-17 | `codegen-orchestrator` 1.9: in Jira mode the orchestrator asks, per ticket, whether the ticket goes into the current sprint or stays in the backlog, with an "always" answer that is remembered for the workflow and shown in the state block. Backward compatible |
 | 2026-12-17 | `codegen-orchestrator` 1.8.1, `test-writer` 1.0.2 and `code-generator` 1.3.1: the `description` line no longer contains angle brackets (`<Jira key>`, `<title-slug>`), and the orchestrator description is shortened from 1046 to 901 characters. Claude refuses to upload a skill whose description has XML-like tags or is over 1024 characters. `scripts/package.py` now checks both, so a bad description stops the build. No change in behavior |
 | 2026-12-16 | Added `project-setup` 1.0 (stage P, optional and on demand: audits the Next.js project against a checklist, guides project creation, writes config and example test files on a branch with approval, hands the user the install commands). `codegen-orchestrator` 1.8: environment readiness check (stage skills installed, GitHub access, local tools), stage P in the registry, a project-ready condition before stages 3 and 4, `Environment` line and stage P block in the state template. `test-writer` 1.0.1: points to `project-setup` when the project has no test setup. Decisions in `DECISIONS.md` (D-9, D-10) |

@@ -18,7 +18,8 @@ Every change to a skill must update this file and the version table and change l
 
 | Orchestrator | ticket-writer | design-analyzer | figma-design-analyzer | test-writer | code-generator | project-setup | Notes |
 |--------------|---------------|-----------------|-----------------------|-------------|----------------|---------------|-------|
-| 1.9 | 1.3.1 | 1.1 | 1.1 | 1.0.2 | 1.3.1 | 1.0 | Current. The orchestrator asks whether a new ticket goes into the current sprint or the backlog. |
+| 1.10 | 1.3.1 | 1.1 | 1.1 | 1.0.2 | 1.3.1 | 1.0 | Current. Short Jira updates: the full ticket is shown only when it is created. |
+| 1.9 | 1.3.1 | 1.1 | 1.1 | 1.0.2 | 1.3.1 | 1.0 | Superseded by orchestrator 1.10. The orchestrator asks whether a new ticket goes into the current sprint or the backlog. |
 | 1.8.1 | 1.3.1 | 1.1 | 1.1 | 1.0.2 | 1.3.1 | 1.0 | Superseded by orchestrator 1.9. Descriptions fixed so the skills can be uploaded to Claude. |
 | 1.8 | 1.3.1 | 1.1 | 1.1 | 1.0.1 | 1.3 | 1.0 | Superseded by orchestrator 1.8.1. Environment checks and project setup. Cannot be uploaded to Claude. |
 | 1.7 | 1.3.1 | 1.1 | 1.1 | 1.0 | 1.3 | not available | Superseded by orchestrator 1.8. Tests first, no project setup stage. |
@@ -47,6 +48,18 @@ Every change to a skill must update this file and the version table and change l
 ---
 
 ## codegen-orchestrator
+
+### 1.10 (from 1.9)
+
+Pull request: #12. Date: 2026-12-17.
+
+**Added**
+- The full ticket is shown only in the preview before it is created. A later status change or sprint change is reported in one line: the new status (or sprint, or backlog) and the link to the ticket. A change to the ticket's content still needs approval and shows only the changed parts.
+
+**Breaking:** No.
+
+**Action required**
+- Upload the new version (delete the old one first if it is already uploaded).
 
 ### 1.9 (from 1.8.1)
 
